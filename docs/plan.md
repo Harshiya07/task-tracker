@@ -6,3 +6,32 @@ Answer each of these, in your own words.
 - What order did you build in, and why that order?
 - What did you estimate versus what it actually took?
 - What did you cut when you ran short?
+
+## How I broke the work into sessions
+
+| Date | Session | What happened |
+|---|---|---|
+| 7 Dec | Reading | Read the brief and worked out what was being asked. |
+| 8 Dec | Choosing a stack | Picked Flask and PostgreSQL over Next.js, because I need to explain my own code (see decisions.md). Claude generated a complete version of the app as an experiment. |
+| 9 Dec | Changing approach | Decided to set that version aside and write the app myself (see decisions.md). |
+| 10 Dec | Setup | Created the project, a Python virtual environment and a first Flask page, and made the first commit. |
+
+*More sessions will be added as the work happens.*
+
+## The order I am building in, and why
+
+1. **Login, roles and projects** (goals 1 and 2). Every other page needs to know who the user is and what they may see, so this comes first. I plan to deploy as soon as login works, so hosting problems show up early.
+2. **Tasks and status rules** (goals 3 and 4). Most later goals act on tasks.
+3. **Assignment and history** (goals 5 and 9). History has to be written by every change, so it is built alongside the changes rather than added at the end.
+4. **Dashboard and alerts** (goals 8 and 10). These only read data that the earlier steps create.
+5. **Search, bulk changes and CSV export** (goals 6 and 7). Bulk changes reuse the single-task rules, so they come after those rules exist.
+
+## Estimate versus actual
+
+The brief suggests about 12 hours over a week. By the time I started writing code myself, about a day and a half was left before the 11 December deadline.
+
+*To be filled in with real hours at the end.*
+
+## What I cut
+
+*To be filled in at the end.*

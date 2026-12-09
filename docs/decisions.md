@@ -5,32 +5,27 @@ you picked one. At least five entries. For each: what you chose, what you reject
 one entry must be a decision you later reversed — say what changed your mind. It can be any entry
 below, not necessarily the last one; add a **Later reversed:** line to whichever one it is.
 
-## Decision 1
+## Decision 1: Python and Flask
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+- **Chose:** Python with Flask for the server, and PostgreSQL for the database.
+- **Rejected:** Next.js with TypeScript, which was suggested first.
+- **Why:** I know Python, C++, SQL and PostgreSQL, but not TypeScript or Next.js. The brief says no stack scores better than another, and that being unable to explain your own code is the most common way to fail. Learning a new framework in a few days would have used time meant for the goals.
+- **Later reversed:** The first plan was Next.js, because it keeps the whole app in one codebase. I reversed it before writing any code, once I realised I could not explain code in a framework I had never used. Flask also keeps everything in one codebase.
 
-## Decision 2
+## Decision 2: Writing the code myself
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+- **Chose:** Building the app myself, step by step, using AI only to explain ideas, review my code and write up these documents.
+- **Rejected:** Submitting the complete version Claude generated on 8 December.
+- **Why:** That version worked, but I had not written it and could not have answered detailed questions about it on the follow-up call. The brief says the decisions and reasoning matter more than the app. Writing it myself means it may have fewer features, but I can explain every part.
 
 ## Decision 3
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+*To be added as decisions are made.*
 
 ## Decision 4
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+*To be added.*
 
 ## Decision 5
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+*To be added.*
