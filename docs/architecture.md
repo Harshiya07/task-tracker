@@ -9,7 +9,10 @@ Answer each of these, in your own words, once the system has taken real shape.
 
 ## Current state (10 Dec)
 
-So far there is one Flask app with one page, which returns a line of text. It runs on my computer.
+So far there is one Flask app with one page, which returns a line of text. It runs on my computer, inside a Python virtual environment.
+
+- **Virtual environment (`venv`):** a private copy of Python for this project, so its libraries do not clash with other projects. It is not committed; `.gitignore` excludes it.
+- **`requirements.txt`:** the exact list of libraries and versions. The hosting service reads it to install the same versions, so the app behaves the same there as on my computer.
 
 ## The planned design
 

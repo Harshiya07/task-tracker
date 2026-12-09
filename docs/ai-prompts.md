@@ -84,11 +84,29 @@ Setup steps (project folder, virtual environment, first Flask page, first commit
 
 I kept the project outside OneDrive, so that it would not try to sync the virtual environment.
 
-## 5. Documentation
+## 5. Git and GitHub
+
+### Prompt
+
+> also u will be giving a reason to my steps that u will be writing and that i need to push it on git or commit tell me the diff between push n commit keep that in mind too.
+
+### What I got
+
+The difference between a commit (a snapshot saved on my computer) and a push (uploading commits to GitHub), plus the steps to create the repository and connect it.
+
+### What went wrong
+
+- I ran `pip install` before turning on the virtual environment, so the libraries went into my computer's main Python instead of the project's. I reinstalled them with the environment turned on.
+- `pip freeze > requirements.txt` in Windows PowerShell 5 saved the file as UTF-16, which GitHub shows as a binary file and some tools cannot read. I saved it again as plain text.
+- When this Claude session was moved into my project folder, the Claude app copied in the earlier AI-generated version of the app. Claude noticed before anything was committed and moved those folders to the Recycle Bin.
+
+## 6. Documentation
 
 ### Prompt
 
 > i want you to do my docs part on your own like i will build the whole thing but the documentation part u will do i will give updates after completing the tasks u gave u will write what i did n why i did it in all of the respective files
+
+> i hv done the above teps add what i did on ur ow please
 
 ### What I got
 

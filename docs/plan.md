@@ -14,7 +14,7 @@ Answer each of these, in your own words.
 | 7 Dec | Reading | Read the brief and worked out what was being asked. |
 | 8 Dec | Choosing a stack | Picked Flask and PostgreSQL over Next.js, because I need to explain my own code (see decisions.md). Claude generated a complete version of the app as an experiment. |
 | 9 Dec | Changing approach | Decided to set that version aside and write the app myself (see decisions.md). |
-| 10 Dec | Setup | Created the project, a Python virtual environment and a first Flask page, and made the first commit. |
+| 10 Dec | Setup | Created the project, a Python virtual environment and a first Flask page, and made the first commit. Listed the libraries in `requirements.txt`, created a public GitHub repository and pushed to it. |
 
 *More sessions will be added as the work happens.*
 
@@ -31,6 +31,12 @@ Answer each of these, in your own words.
 The brief suggests about 12 hours over a week. By the time I started writing code myself, about a day and a half was left before the 11 December deadline.
 
 *To be filled in with real hours at the end.*
+
+## Working habits
+
+- **Commit after each working piece**, with a message saying what changed, so the history shows the real order of the work.
+- **Push a few times a day**, and always before stopping. A commit is only saved on my computer; a push copies the commits to GitHub, which is what reviewers see. Pushing often also keeps a backup.
+- **Keep secrets out of the repository.** Passwords and connection strings go in a `.env` file, which `.gitignore` excludes.
 
 ## What I cut
 
