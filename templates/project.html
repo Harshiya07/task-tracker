@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<h1>{{ project.key }}: {{ project.name }}{% if project.archived_at %} (archived){% endif %}</h1>
+<p>{{ project.description }}</p>
+<p>Owner: {{ project.owner_name }}</p>
+
+{% if g.user.role == "manager" %}
+<p>
+  {% if project.archived_at %}
+  <form method="post" action="{{ url_for('projects.restore', project_id=project.id) }}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Restore</button>
+  </form>
+  {% else %}
+  <a href="{{ url_for('projects.edit', project_id=project.id) }}">Edit</a>
+  <form method="post" action="{{ url_for('projects.archive', project_id=project.id) }}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Archive</button>
+  </form>
+  {% endif %}
+</p>
+{% endif %}
+
+<h2>Members</h2>
+<ul>
+  {% for member in members %}
+  <li>
+    {{ member.name }}{% if member.id == project.owner_id %} (owner){% endif %}
+    {% if g.user.role == "manager" and not project.archived_at and member.id != project.owner_id %}
+    <form method="post" action="{{ url_for('projects.remove_member', project_id=project.id, user_id=member.id) }}" style="display:inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Remove</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+
+{% if g.user.role == "manager" and not project.archived_at and others %}
+<form method="post" action="{{ url_for('projects.add_member', project_id=project.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <select name="user_id">{% for user in others %}<option value="{{ user.id }}">{{ user.name }}</option>{% endfor %}</select>
+  <button>Add member</button>
+</form>
+{% endif %}
+{% endblock %}

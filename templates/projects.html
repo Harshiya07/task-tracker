@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<h1>{{ "Archived projects" if archived else "Projects" }}</h1>
+<p>
+  {% if archived %}<a href="{{ url_for('projects.index') }}">Show active projects</a>
+  {% else %}<a href="{{ url_for('projects.index', archived=1) }}">Show archived projects</a>{% endif %}
+  {% if g.user.role == "manager" %} · <a href="{{ url_for('projects.new') }}">New project</a>{% endif %}
+</p>
+{% if projects %}
+<table>
+  <tr><th>Key</th><th>Name</th><th>Owner</th></tr>
+  {% for project in projects %}
+  <tr>
+    <td>{{ project.key }}</td>
+    <td><a href="{{ url_for('projects.show', project_id=project.id) }}">{{ project.name }}</a></td>
+    <td>{{ project.owner_name }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No projects to show.</p>
+{% endif %}
+{% endblock %}

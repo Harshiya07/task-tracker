@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit project" if project else "New project" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit project" if project else "New project" }}</h1>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p><label>Key <input name="key" value="{{ values.key or '' }}" maxlength="10" placeholder="WEB" required></label></p>
+  <p><label>Name <input name="name" value="{{ values.name or '' }}" required></label></p>
+  <p><label>Description<br><textarea name="description" rows="4" cols="50">{{ values.description or '' }}</textarea></label></p>
+  <p><label>Owner
+    <select name="owner_id">
+      {% for user in users %}
+      <option value="{{ user.id }}" {{ "selected" if user.id|string == (values.owner_id or g.user.id)|string }}>{{ user.name }}</option>
+      {% endfor %}
+    </select>
+  </label></p>
+  <button>Save project</button>
+</form>
+{% endblock %}
