@@ -18,14 +18,20 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Rejected:** Submitting the complete version Claude generated on 8 December.
 - **Why:** That version worked, but I had not written it and could not have answered detailed questions about it on the follow-up call. The brief says the decisions and reasoning matter more than the app. Writing it myself means it may have fewer features, but I can explain every part.
 
-## Decision 3
+## Decision 3: Archiving with a date, not a yes/no flag
 
-*To be added as decisions are made.*
+- **Chose:** An `archived_at` timestamp on projects. Empty means active; a date means archived.
+- **Rejected:** A true/false `is_archived` column, or deleting archived projects.
+- **Why:** The brief says archiving must hide a project without destroying its data, so deleting was not an option. A date gives the same yes/no answer (empty or not), and also records when the project was archived, at no extra cost. Restoring just empties it.
 
-## Decision 4
+## Decision 4: Putting data rules in the database
 
-*To be added.*
+- **Chose:** `NOT NULL`, `UNIQUE`, `CHECK` and foreign keys in the tables, for rules that must always be true (unique emails, valid roles, owners that exist).
+- **Rejected:** Checking these only in the Python code.
+- **Why:** Python checks can be forgotten or have bugs, and two requests at the same moment can both pass a "does this email exist?" check. The database checks every insert, whatever code sent it. Rules that depend on who is asking, like "only managers can archive", still belong in the Flask code, because the database does not know who is using the site.
 
-## Decision 5
+## Decision 5: Storing the role as text with a CHECK
 
-*To be added.*
+- **Chose:** `role text CHECK (role IN ('manager', 'member'))`.
+- **Rejected:** A separate `roles` table, or a PostgreSQL `ENUM` type.
+- **Why:** The brief only needs two fixed roles. A CHECK rejects typos just as well, is easy to read, and is easy to change later. A roles table would add a join to every permission check for no benefit at this size.

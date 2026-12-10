@@ -8,4 +8,75 @@ Answer each of these, in your own words.
 - What did you deliberately denormalise?
 - What would break first if this had 100x the data?
 
-*Not designed yet. The tables come next, starting with users and projects.*
+The full definition is in [schema.sql](../schema.sql). This file describes the tables built so far (users, projects and project members). Tasks, assignments, history and alerts will be added as they are built.
+
+## Tables
+
+Every `id` is an `integer` numbered by the database (`GENERATED ALWAYS AS IDENTITY`), so the application never chooses IDs itself.
+
+### users
+
+People who can log in.
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | integer | Primary key |
+| `email` | text | Required, unique, must be lowercase |
+| `name` | text | Required, cannot be empty |
+| `password_hash` | text | Required. A one-way hash of the password, never the password itself |
+| `role` | text | Required, either `manager` or `member` |
+| `created_at` | timestamptz | Set automatically when the row is created |
+
+### projects
+
+Client projects.
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | integer | Primary key |
+| `key` | text | Required, unique, 2 to 10 capital letters or digits starting with a letter, such as `WEB` |
+| `name` | text | Required, cannot be empty |
+| `description` | text | Optional; empty text if not given |
+| `owner_id` | integer | Required; must be an existing user |
+| `archived_at` | timestamptz | Empty while active; the date and time it was archived otherwise |
+| `created_at` | timestamptz | Set automatically |
+
+### project_members
+
+Who is on which project.
+
+| Column | Type | Rules |
+|---|---|---|
+| `project_id` | integer | Must be an existing project |
+| `user_id` | integer | Must be an existing user |
+
+The primary key is the pair (`project_id`, `user_id`), so the same person cannot be added to a project twice.
+
+## Relationships
+
+- **One-to-many:** a user can own many projects; each project has exactly one owner (`projects.owner_id`).
+- **Many-to-many:** users and projects, through `project_members`. One person works on several projects, and one project has several people. A many-to-many relationship cannot be stored in a single column, so it needs its own table with one row per pairing.
+
+## What the database enforces, and what the application enforces
+
+**The database enforces rules that must always hold, whatever code writes the data:**
+
+- Required values (`NOT NULL`) and non-empty names.
+- Unique emails and unique project keys.
+- Lowercase emails, so `Priya@example.com` and `priya@example.com` cannot become two accounts.
+- Only the two valid roles.
+- The project key's format.
+- A project's owner, and every membership, must point to rows that exist (foreign keys).
+- Nobody can be a member of the same project twice.
+
+If the application has a bug, the database still refuses invalid data.
+
+**The application will enforce rules that depend on who is asking**, such as "only managers can create or archive projects" and "members only see projects they belong to". The database cannot know who is using the website, so these belong in the Flask code. They are checked on the server for every request, not just hidden on the page.
+
+## Deliberate denormalisation
+
+None so far. Each fact is stored once.
+
+## What would break first at 100 times the data
+
+To be completed when the task tables exist, since they will hold most of the data. One known point already: finding all projects for one user searches `project_members` by `user_id`, but the primary key is ordered by `project_id` first, so that search cannot use it. An index on `project_members (user_id)` would fix this.

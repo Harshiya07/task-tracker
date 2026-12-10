@@ -100,7 +100,45 @@ The difference between a commit (a snapshot saved on my computer) and a push (up
 - `pip freeze > requirements.txt` in Windows PowerShell 5 saved the file as UTF-16, which GitHub shows as a binary file and some tools cannot read. I saved it again as plain text.
 - When this Claude session was moved into my project folder, the Claude app copied in the earlier AI-generated version of the app. Claude noticed before anything was committed and moved those folders to the Recycle Bin.
 
-## 6. Documentation
+## 6. Designing the first tables
+
+### Prompt
+
+> idk sql too much plz tell me wht to do n i will do just make no wrong choices n we will work on it together .
+
+> where sould i write the sql code in postgresql ?
+
+### What I got
+
+The SQL for the users, projects and project members tables, with an explanation of each line and the reason for it. Claude pointed out that goal 1 needs a third table, for project membership, which I had not included. It also explained why the SQL goes in a file in the project, rather than being typed into pgAdmin: the file goes into Git and can be run again on the hosting service.
+
+### What I corrected
+
+I typed the SQL in myself rather than pasting it, so that I would understand each line.
+
+## 7. Resetting the PostgreSQL password
+
+### Prompt
+
+> i dont remeber my postgresql password n is it installed on my system ?
+
+> i can change password only but i cant find sql on my system
+
+> reload configuration is not opeing
+
+> [the error from `Restart-Service`: "Cannot open postgresql-x64-18 service"]
+
+### What I got
+
+Steps to reset the password: temporarily allow logins without a password from this computer, set a new password, then turn the check back on. Claude first suggested creating a separate database that needs no password, but I preferred to reset the main one.
+
+### What went wrong
+
+- The "Reload Configuration" shortcut would not open, so I restarted the PostgreSQL service instead.
+- `Restart-Service` failed because my PowerShell window was not running as administrator.
+- After I set the password, Claude checked and found that logins without a password still worked, because I had not yet switched the setting back. I switched it back, and Claude confirmed that logins without a password were refused.
+
+## 8. Documentation
 
 ### Prompt
 

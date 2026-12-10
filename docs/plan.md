@@ -16,6 +16,8 @@ Answer each of these, in your own words.
 | 9 Dec | Changing approach | Decided to set that version aside and write the app myself (see decisions.md). |
 | 10 Dec | Setup | Created the project, a Python virtual environment and a first Flask page, and made the first commit. Listed the libraries in `requirements.txt`, created a public GitHub repository and pushed to it. |
 
+| 10 Dec | Database, part 1 | Designed the users, projects and project members tables in `schema.sql` and created them in a local PostgreSQL database. I had forgotten the PostgreSQL password, so I reset it first. |
+
 *More sessions will be added as the work happens.*
 
 ## The order I am building in, and why
