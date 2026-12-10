@@ -238,7 +238,26 @@ Step 10, which Claude built and tested with 26 checks before giving it to me. Wh
 - **My disk filled up** (0 GB free). Claude found it from the error code and checked that no project file had been damaged before I continued.
 - **Who may assign.** I thought "change who is on a project" meant assigning. It means project membership; see decisions.md, Decision 18.
 
-## 13. Documentation
+## 13. Bulk changes, CSV export, design and demo data
+
+### Prompt
+
+> the dashboard does not look pretty is very bland in design n aesthetics. i want you to use blue purple white and its other tones to make it look presentable with drop showdow on buttons n good formatting on fiters n drop downs
+
+> also i want data to be added to my dashboard to show each n every feature like rignt now only 2 ppl in the sheet i want 2-3 managers n 8-10 members in the list
+
+> can multiple mangers hv multiple projects can 2 managers work on same project
+
+### What I got
+
+Step 12: bulk changes and CSV export (29 checks, all passed), a stylesheet that Claude also checked in a browser, and a demo-data command tested on a copy of a database that, like mine, already had projects. Claude explained that every manager can manage every project, and that a manager must also be a project member to be assigned its tasks.
+
+### What went wrong
+
+- **The live site was out of date.** After this step, Claude checked the live site and found the pages from Steps 10 to 12 answered 404. Render had not deployed anything since the first deployment.
+- **Two first versions of the demo data would have failed on my database:** it used the project key WEB, which I already had, and its history used a field name that did not match the app's. Both were caught in testing before I got the code.
+
+## 14. Documentation
 
 ### Prompt
 

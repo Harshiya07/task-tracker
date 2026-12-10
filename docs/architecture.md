@@ -9,7 +9,7 @@ Answer each of these, in your own words, once the system has taken real shape.
 
 ## Current state (10 Dec)
 
-The app is live at https://task-tracker-1-8mct.onrender.com. Goals 1–6 and 8–10 are built: login and roles, projects, tasks with blocking tasks and status rules, assignment, the All tasks list, the dashboard, history, and overdue alerts.
+The app is live at https://task-tracker-1-8mct.onrender.com. All ten goals are built: login and roles, projects, tasks with blocking tasks and status rules, assignment, the All tasks list with bulk changes and CSV export, the dashboard, history, and overdue alerts.
 
 ## Where each piece runs
 
@@ -40,7 +40,9 @@ Reviewer's browser  --HTTPS-->  Render (Flask app, run by gunicorn)  --SQL-->  S
 | `lifecycle.py` | The status rules: which moves are legal from each status, and the reason when one is not. It has no database code, so the rules can be read in one place |
 | `tasks.py` | Task pages and every change to a task: create, edit, blocking tasks, status moves, assigning, comments and deleting, plus the My tasks page. Each change writes its history entry through one function, `record()` |
 | `dashboard.py` | The dashboard (the landing page) and the overdue alerts page. It also counts each person's alerts for the badge in the navigation, on every page |
-| `task_list.py` | The All tasks page: search, filters, sorting and pages, all turned into one SQL query. `filter_sql()` builds the conditions, so the CSV export can reuse exactly the same filters |
+| `task_list.py` | The All tasks page: search, filters, sorting and pages, all turned into one SQL query. Also bulk changes and the CSV export. `filter_sql()` builds the conditions, so the list and the CSV always contain the same tasks |
+| `seed.py` | The `seed-demo` command, which fills the database with demo managers, members, projects and tasks for reviewers. It refuses to run twice |
+| `static/style.css` | One stylesheet for every page (blues, purples and white) |
 | `errors.py` | `RuleError`, raised when a change breaks a business rule. The app turns it into a page explaining why, with status 409 |
 | `templates/` | The HTML pages. `base.html` is the shared layout that the other pages extend |
 
@@ -64,6 +66,14 @@ Reviewer's browser  --HTTPS-->  Render (Flask app, run by gunicorn)  --SQL-->  S
 5. `lifecycle.check_move` checks the move again. The server never trusts the page, because anyone can send a request without it. An illegal move raises `RuleError`, which becomes a 409 page with the reason.
 6. If legal, one `UPDATE` sets the status and `completed_at`, and `record()` adds the history entry.
 7. `db.finish_request` commits both together, because the response succeeded. Had anything failed, both would be undone.
+
+### One request from end to end: a bulk change
+
+1. On All tasks, the user ticks tasks, chooses *Move to status → Done* and clicks Apply. The form posts the task ids to `/tasks/bulk`.
+2. `bulk()` sorts the ids. Every bulk change locks tasks in the same order, so two bulk changes can never wait for each other forever (a deadlock).
+3. For each task: `find_task` checks the user can see it. Then, inside a **savepoint** (`db.transaction()`), `get_task_for_change` locks it and `apply_change` calls `move_task`, the same function the task page's buttons use, so the rules cannot differ between the two.
+4. If a rule is broken, the savepoint undoes only that task's changes and the reason is kept for the report. The other tasks carry on.
+5. The result page lists every task as Done or Rejected with the reason. It answers with status 200, so `db.finish_request` saves all the successful changes together.
 
 ### Settings
 

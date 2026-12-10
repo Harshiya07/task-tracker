@@ -140,3 +140,30 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Safety:** Every value goes into the query as a parameter. The sort order is chosen from a fixed list in the code, so text in the address can never become SQL. Invalid values are ignored rather than causing errors. In the search, `%` and `_` are searched for literally instead of acting as wildcards.
 - **At 100 times the data:** `ILIKE '%word%'` reads every task. A trigram index (`pg_trgm`) or PostgreSQL's full-text search would fix that. `OFFSET` also slows down on very late pages, where "continue after the last task shown" (keyset paging) would be faster.
 
+## Decision 22: Bulk changes task by task, with savepoints
+
+- **Chose:** Applying the change to each task inside its own savepoint, and reporting each task as Done or Rejected with the reason.
+- **Rejected:** One transaction for the whole batch, where one bad task cancels everything; or committing after every task.
+- **Why:** The brief says a batch must report per task, not fail as a whole. A savepoint undoes only the failed task's changes, while the rest of the batch is still saved together at the end. Committing after every task would also work, but a crash halfway would leave a half-done batch with no report.
+- **Same rules everywhere:** I moved the status, assign and unassign code out of the task page's routes into functions (`move_task`, `assign_person`, `unassign_person`) that both the task page and bulk changes call. Before that, the rules would have had to be copied.
+- **Limits:** at most 100 tasks per batch, and tasks are locked in id order to avoid deadlocks. Changing a due date in bulk also brings back dismissed alerts, because the database trigger from Decision 19 does that whatever the source of the change.
+
+## Decision 23: CSV export reuses the list's filters
+
+- **Chose:** The export link carries the same filters as the list, and the export calls the same `filter_sql()` function, without paging.
+- **Why:** The brief says to export "the currently filtered list". Sharing the function means the file and the screen cannot disagree. A cell starting with `=`, `+`, `-` or `@` gets a `'` in front, so a spreadsheet will not run a task title as a formula (CSV injection).
+- **At 100 times the data:** the file is built in memory. Streaming it row by row would keep memory use flat for very large exports.
+
+## Decision 24: Plain CSS, no framework
+
+- **Chose:** One hand-written stylesheet, `static/style.css`, in blues, purples and white, using classes on the existing pages.
+- **Rejected:** A CSS framework such as Bootstrap, or a JavaScript chart library.
+- **Why:** About 200 lines of CSS covers every page, with nothing extra to download or learn. The dashboard chart is HTML bars, so it needs no JavaScript.
+- **A problem it caused:** Windows reported `.css` files with the wrong type (`application/x-css`), so browsers ignored the stylesheet. One line in `app.py` sets the correct type.
+
+## Decision 25: Demo data written with SQL
+
+- **Chose:** A `seed-demo` command that inserts users, projects, tasks and their history directly, with dates spread over the last eight weeks.
+- **Rejected:** Creating the demo tasks through the app's own functions.
+- **Why:** The dashboard chart and the timelines need events in the past, and the app's functions always use the current time. The database constraints still check every row, and the data is generated from a fixed random seed, so it is the same every time. The command refuses to run twice, and it uses project keys that do not clash with ones I created by hand.
+

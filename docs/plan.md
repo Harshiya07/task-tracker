@@ -24,6 +24,7 @@ Answer each of these, in your own words.
 | 10 Dec | Deployment | Put the app online: database on Supabase, app on Render. Problems: my Supabase password had special characters (fixed by encoding it), the copied connection string had a hidden line break at the end, and Chrome wrongly flagged the new site as dangerous (reported to Google for review). |
 | 10 Dec | Dashboard and overdue alerts (goals 8 and 10) | Built the dashboard as the landing page and the alerts page with a count in the navigation. My disk filled up halfway through (0 GB free), which crashed another program; I freed space before committing so no file would be saved half-written. |
 | 10 Dec | All tasks list (goal 6) | Built one list across all my projects with search, five filters, three sort orders and pages of 25, all done in SQL. Claude tested it with 32 tasks, including searches for `%` and `_` and invalid values typed into the address. |
+| 10 Dec | Bulk changes, CSV export, design, demo data (goal 7) | Built bulk changes with a per-task report and CSV export, gave every page one shared blue and purple stylesheet, and added a command that fills the database with demo data. Then found that Render had not redeployed since the first deployment, so steps after it were not online yet. |
 
 *More sessions will be added as the work happens.*
 
