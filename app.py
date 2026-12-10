@@ -2,22 +2,24 @@ import os
 
 import click
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, render_template
 from werkzeug.security import generate_password_hash
 
 from db import close_db, get_db
+import auth
+from auth import login_required
 
 load_dotenv()  # reads .env
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.teardown_appcontext(close_db)  # runs close_db at the end of every request
-
+app.register_blueprint(auth.bp)  # adds the /login and /logout pages
 
 @app.route("/")
+@login_required
 def home():
-    row = get_db().execute("SELECT count(*) AS total FROM users").fetchone()
-    return f"Hello, tracker! There are {row['total']} users."
+    return render_template("home.html")
 
 
 @app.cli.command("create-user")
