@@ -1,4 +1,5 @@
 import os
+import mimetypes
 
 import click
 from dotenv import load_dotenv
@@ -11,6 +12,7 @@ from db import close_db, finish_request, get_db
 from errors import RuleError
 import auth
 import projects
+import seed
 import tasks
 import dashboard
 import task_list
@@ -18,6 +20,10 @@ import task_list
 
 
 load_dotenv()  # reads .env
+
+# Windows can report .css files with the wrong type, which makes browsers
+# ignore the stylesheet. This sets it correctly everywhere.
+mimetypes.add_type("text/css", ".css")
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
@@ -30,6 +36,7 @@ app.register_blueprint(projects.bp)  # adds the /projects pages
 app.register_blueprint(tasks.bp)  # adds the task pages
 app.register_blueprint(dashboard.bp)  # adds the dashboard and alerts
 app.register_blueprint(task_list.bp)  # adds the list of all tasks
+app.cli.add_command(seed.seed_demo)  # adds: flask --app app seed-demo
 
 # Lets every template use these names.
 app.jinja_env.globals.update(

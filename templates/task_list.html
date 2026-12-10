@@ -3,7 +3,7 @@
 {% block content %}
 <h1>All tasks</h1>
 
-<form method="get" action="{{ url_for('task_list.index') }}">
+<form class="filters" method="get" action="{{ url_for('task_list.index') }}">
   <input type="search" name="q" value="{{ filters.q }}" placeholder="Search titles and descriptions">
   <select name="project">
     <option value="">All projects</option>
@@ -31,21 +31,44 @@
 </form>
 
 {% if total %}
-<p>Showing {{ first }}–{{ last }} of {{ total }} task(s).</p>
+<p>Showing {{ first }}–{{ last }} of {{ total }} task(s). <a href="{{ export_url }}">Download these {{ total }} as CSV</a></p>
 <table>
-  <tr><th>Task</th><th>Project</th><th>Status</th><th>Priority</th><th>Due</th><th>Assigned to</th><th>Last update</th></tr>
+  <tr><th></th><th>Task</th><th>Project</th><th>Status</th><th>Priority</th><th>Due</th><th>Assigned to</th><th>Last update</th></tr>
   {% for task in tasks %}
   <tr>
+    <td><input type="checkbox" name="task_ids" value="{{ task.id }}" form="bulk" aria-label="Select {{ task.title }}"></td>
     <td><a href="{{ url_for('tasks.show', task_id=task.id) }}">{{ task.project_key }}-{{ task.id }} {{ task.title }}</a></td>
     <td>{{ task.project_name }}</td>
     <td>{{ STATUSES[task.status] }}</td>
     <td>{{ PRIORITIES[task.priority] }}</td>
-    <td>{{ task.due_date or "" }}{% if task.is_overdue %} (overdue){% endif %}</td>
+    <td>{{ task.due_date or "" }}{% if task.is_overdue %} <span class="overdue">overdue</span>{% endif %}</td>
     <td>{{ task.assignees or "Unassigned" }}</td>
     <td>{{ task.updated_at.strftime("%d %b %Y %H:%M") }}</td>
   </tr>
   {% endfor %}
 </table>
+
+<form id="bulk" class="toolbar" method="post" action="{{ url_for('task_list.bulk') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="back" value="{{ request.full_path }}">
+  <strong>Change the ticked tasks:</strong>
+  <select name="action">
+    <option value="status">Move to status</option>
+    <option value="assign">Assign person</option>
+    <option value="unassign">Unassign person</option>
+    <option value="due_date">Set due date</option>
+  </select>
+  <select name="status" aria-label="Status">
+    {% for key, label in STATUSES.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+  </select>
+  <select name="user_id" aria-label="Person">
+    {% for person in people %}<option value="{{ person.id }}">{{ person.name }}</option>{% endfor %}
+  </select>
+  <input type="date" name="due_date" aria-label="Due date">
+  <button>Apply</button>
+  <span class="hint">Tick tasks in the list, choose a change, and fill in only the box it needs. Leave the date empty to remove due dates.</span>
+</form>
+
 <p>
   {% if page > 1 %}<a href="{{ page_url(page - 1) }}">Previous</a>{% endif %}
   Page {{ page }} of {{ pages }}

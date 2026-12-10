@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Bulk change result{% endblock %}
+{% block content %}
+<h1>Bulk change result</h1>
+<p>{{ succeeded }} of {{ results | length }} task(s) changed. Rejected tasks were left exactly as they were.</p>
+<table>
+  <tr><th>Task</th><th>Result</th><th>Details</th></tr>
+  {% for r in results %}
+  <tr>
+    <td>{% if r.title %}<a href="{{ url_for('tasks.show', task_id=r.id) }}">{{ r.key }}-{{ r.id }} {{ r.title }}</a>{% else %}#{{ r.id }}{% endif %}</td>
+    <td>{% if r.ok %}Done{% else %}<strong>Rejected</strong>{% endif %}</td>
+    <td>{{ r.message }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<p><a href="{{ back }}">Back to the list</a></p>
+{% endblock %}

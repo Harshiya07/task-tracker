@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Log in{% endblock %}
 {% block content %}
-<h1>Log in</h1>
-<form method="post">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <p><label>Email <input type="email" name="email" required autofocus></label></p>
-  <p><label>Password <input type="password" name="password" required></label></p>
-  <button>Log in</button>
-</form>
+<div class="card narrow">
+  <h1>Task Tracker</h1>
+  <p class="muted">Log in to see your projects and tasks.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p><label>Email<br><input type="email" name="email" required autofocus style="width: 100%"></label></p>
+    <p><label>Password<br><input type="password" name="password" required style="width: 100%"></label></p>
+    <button style="width: 100%">Log in</button>
+  </form>
+</div>
 {% endblock %}

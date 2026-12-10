@@ -2,40 +2,43 @@
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 <h1>Dashboard</h1>
-<p>Counts cover every task you can see, in projects that are not archived. Weeks run Monday to Sunday.</p>
+<p class="muted">Every task you can see, in projects that are not archived. Weeks run Monday to Sunday.</p>
 
-<table>
-  <tr><th>Open tasks</th><th>Overdue</th><th>Due this week</th><th>Completed this week</th></tr>
-  <tr>
-    <td>{{ numbers.open }}</td>
-    <td>{{ numbers.overdue }}</td>
-    <td>{{ numbers.due_this_week }}</td>
-    <td>{{ numbers.done_this_week }}</td>
-  </tr>
-</table>
+<div class="stats">
+  <div class="stat"><div class="number">{{ numbers.open }}</div><div class="label">Open tasks</div></div>
+  <div class="stat"><div class="number">{{ numbers.overdue }}</div><div class="label">Overdue</div></div>
+  <div class="stat"><div class="number">{{ numbers.due_this_week }}</div><div class="label">Due this week</div></div>
+  <div class="stat"><div class="number">{{ numbers.done_this_week }}</div><div class="label">Completed this week</div></div>
+</div>
 
-<h2>By status</h2>
-<table>
-  {% for key, label in STATUSES.items() %}
-  <tr><td>{{ label }}</td><td>{{ by_status.get(key, 0) }}</td></tr>
-  {% endfor %}
-</table>
-
-<h2>Open tasks by person</h2>
-{% if by_assignee %}
-<table>
-  {% for row in by_assignee %}<tr><td>{{ row.name }}</td><td>{{ row.n }}</td></tr>{% endfor %}
-</table>
-{% else %}<p>No open tasks.</p>{% endif %}
+<div class="columns">
+  <div>
+    <h2>By status</h2>
+    <table>
+      <tr><th>Status</th><th>Tasks</th></tr>
+      {% for key, label in STATUSES.items() %}
+      <tr><td>{{ label }}</td><td>{{ by_status.get(key, 0) }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div>
+    <h2>Open tasks by person</h2>
+    {% if by_assignee %}
+    <table>
+      <tr><th>Person</th><th>Open tasks</th></tr>
+      {% for row in by_assignee %}<tr><td>{{ row.name }}</td><td>{{ row.n }}</td></tr>{% endfor %}
+    </table>
+    {% else %}<p class="muted">No open tasks.</p>{% endif %}
+  </div>
+</div>
 
 <h2>Completed per week, last 8 weeks</h2>
 <table>
+  <tr><th>Week starting</th><th style="width: 60%">Completed</th><th></th></tr>
   {% for week in weeks %}
   <tr>
-    <td>Week of {{ week.week.strftime("%d %b") }}</td>
-    <td style="width: 300px; background: #e8e8e8">
-      <div style="background: #4a7bd0; height: 16px; width: {{ (week.n / top * 100) | round }}%"></div>
-    </td>
+    <td>{{ week.week.strftime("%d %b") }}</td>
+    <td><div class="bar-track"><div class="bar" style="width: {{ (week.n / top * 100) | round }}%"></div></div></td>
     <td>{{ week.n }}</td>
   </tr>
   {% endfor %}

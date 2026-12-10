@@ -3,24 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Tracker{% endblock %}</title>
+  <title>{% block title %}Tracker{% endblock %} · Task Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   {% if g.user %}
-  <nav>
-    <a href="{{ url_for('dashboard.home') }}">Dashboard</a>
-    <a href="{{ url_for('projects.index') }}">Projects</a>
-    <a href="{{ url_for('tasks.my_tasks') }}">My tasks</a>
-    <a href="{{ url_for('task_list.index') }}">All tasks</a>
-    <a href="{{ url_for('dashboard.alerts') }}">Alerts{% if alert_count %} <strong>({{ alert_count }})</strong>{% endif %}</a>
-    <span>{{ g.user.name }} ({{ g.user.role }})</span>
-    <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline">
+  <nav class="topbar">
+    <span class="brand">Task Tracker</span>
+    <a class="link" href="{{ url_for('dashboard.home') }}">Dashboard</a>
+    <a class="link" href="{{ url_for('projects.index') }}">Projects</a>
+    <a class="link" href="{{ url_for('task_list.index') }}">All tasks</a>
+    <a class="link" href="{{ url_for('tasks.my_tasks') }}">My tasks</a>
+    <a class="link" href="{{ url_for('dashboard.alerts') }}">Alerts{% if alert_count %}<span class="badge">{{ alert_count }}</span>{% endif %}</a>
+    <span class="user">{{ g.user.name }} ({{ g.user.role }})</span>
+    <form method="post" action="{{ url_for('auth.logout') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button>Log out</button>
     </form>
   </nav>
   {% endif %}
-  {% for message in get_flashed_messages() %}<p><strong>{{ message }}</strong></p>{% endfor %}
-  {% block content %}{% endblock %}
+  <main>
+    {% for message in get_flashed_messages() %}<p class="flash">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>

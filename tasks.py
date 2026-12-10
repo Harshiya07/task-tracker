@@ -204,6 +204,55 @@ def unassign_from_project(project_id, user_id):
     return len(rows)
 
 
+# --- Changes shared by task pages and bulk changes ---------------------------
+# Each takes a task already loaded with get_task_for_change (so locked), and
+# raises RuleError if the change breaks a rule. One home per rule: the task
+# page and bulk changes (task_list.py) both call these.
+
+def move_task(task, target):
+    """Move a task to another status, following the rules in lifecycle.py."""
+    lifecycle.check_move(task, target, unfinished_blockers(task["id"]))
+    get_db().execute(
+        """UPDATE tasks SET status = %(target)s,
+               blocked_from = CASE WHEN %(target)s = 'blocked' THEN status END,
+               completed_at = CASE WHEN %(target)s = 'done' THEN now() END
+           WHERE id = %(id)s""",
+        {"target": target, "id": task["id"]},
+    )
+    record(task["id"], "changed", "status", lifecycle.STATUSES[task["status"]], lifecycle.STATUSES[target])
+
+
+def assign_person(task, user_id):
+    person = get_db().execute(
+        """SELECT u.id, u.name FROM project_members m JOIN users u ON u.id = m.user_id
+           WHERE m.project_id = %s AND m.user_id = %s""",
+        [task["project_id"], user_id],
+    ).fetchone()
+    # Checked here for a clear message; the database's foreign key checks it again.
+    if person is None:
+        raise RuleError("Only members of this task's project can be assigned to it.")
+    added = get_db().execute(
+        """INSERT INTO task_assignees (task_id, user_id, project_id) VALUES (%s, %s, %s)
+           ON CONFLICT DO NOTHING""",
+        [task["id"], user_id, task["project_id"]],
+    ).rowcount
+    if not added:
+        raise RuleError(f"{person['name']} is already assigned.")
+    record(task["id"], "assigned", new=person["name"])
+
+
+def unassign_person(task, user_id):
+    person = get_db().execute(
+        """DELETE FROM task_assignees a USING users u
+           WHERE a.task_id = %s AND a.user_id = %s AND u.id = a.user_id
+           RETURNING u.name""",
+        [task["id"], user_id],
+    ).fetchone()
+    if person is None:
+        raise RuleError("That person is not assigned to this task.")
+    record(task["id"], "unassigned", old=person["name"])
+
+
 
 
 # --- Pages -------------------------------------------------------------------
@@ -291,19 +340,9 @@ def task_form(project, task):
 def move(task_id):
     get_task(task_id)
     task = get_task_for_change(task_id)
-    target = request.form.get("status", "")
     # The server checks the move again, even though the page only shows legal buttons.
-    lifecycle.check_move(task, target, unfinished_blockers(task_id))
-    get_db().execute(
-        """UPDATE tasks SET status = %(target)s,
-               blocked_from = CASE WHEN %(target)s = 'blocked' THEN status END,
-               completed_at = CASE WHEN %(target)s = 'done' THEN now() END
-           WHERE id = %(id)s""",
-        {"target": target, "id": task_id},
-    )
-    record(task_id, "changed", "status", lifecycle.STATUSES[task["status"]], lifecycle.STATUSES[target])
+    move_task(task, request.form.get("status", ""))
     return redirect(url_for("tasks.show", task_id=task_id))
-
 
 @bp.post("/tasks/<int:task_id>/comments")
 @login_required
@@ -341,23 +380,7 @@ def delete(task_id):
 def assign(task_id):
     get_task(task_id)
     task = get_task_for_change(task_id)
-    user_id = request.form.get("user_id", type=int)
-    person = get_db().execute(
-        """SELECT u.id, u.name FROM project_members m JOIN users u ON u.id = m.user_id
-           WHERE m.project_id = %s AND m.user_id = %s""",
-        [task["project_id"], user_id],
-    ).fetchone()
-    # Checked here for a clear message; the database's foreign key checks it again.
-    if person is None:
-        raise RuleError("Only members of this task's project can be assigned to it.")
-    added = get_db().execute(
-        """INSERT INTO task_assignees (task_id, user_id, project_id) VALUES (%s, %s, %s)
-           ON CONFLICT DO NOTHING""",
-        [task_id, user_id, task["project_id"]],
-    ).rowcount
-    if not added:
-        raise RuleError(f"{person['name']} is already assigned.")
-    record(task_id, "assigned", new=person["name"])
+    assign_person(task, request.form.get("user_id", type=int))
     return redirect(url_for("tasks.show", task_id=task_id))
 
 
@@ -365,18 +388,9 @@ def assign(task_id):
 @login_required
 def unassign(task_id):
     get_task(task_id)
-    get_task_for_change(task_id)
-    person = get_db().execute(
-        """DELETE FROM task_assignees a USING users u
-           WHERE a.task_id = %s AND a.user_id = %s AND u.id = a.user_id
-           RETURNING u.name""",
-        [task_id, request.form.get("user_id", type=int)],
-    ).fetchone()
-    if person is None:
-        raise RuleError("That person is not assigned to this task.")
-    record(task_id, "unassigned", old=person["name"])
+    task = get_task_for_change(task_id)
+    unassign_person(task, request.form.get("user_id", type=int))
     return redirect(url_for("tasks.show", task_id=task_id))
-
 
 @bp.get("/my-tasks")
 @login_required
