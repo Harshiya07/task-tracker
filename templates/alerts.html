@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<h1>Overdue alerts</h1>
+{% if alerts %}
+<table>
+  <tr><th>Task</th><th>Due</th><th>Late by</th><th></th></tr>
+  {% for alert in alerts %}
+  <tr>
+    <td><a href="{{ url_for('tasks.show', task_id=alert.id) }}">{{ alert.project_key }}-{{ alert.id }} {{ alert.title }}</a></td>
+    <td>{{ alert.due_date }}</td>
+    <td>{{ alert.days_late }} day(s)</td>
+    <td>
+      {% if alert.assigned_to_me %}
+      <form method="post" action="{{ url_for('dashboard.dismiss', task_id=alert.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Dismiss</button>
+      </form>
+      {% else %}Only people assigned can dismiss{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No overdue tasks.</p>
+{% endif %}
+{% endblock %}

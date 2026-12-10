@@ -3,5 +3,5 @@
 {% block content %}
 <h1>{{ title }}</h1>
 <p>{{ message }}</p>
-<p><a href="{{ request.referrer or url_for('home') }}">Go back</a></p>
+<p><a href="{{ request.referrer or url_for('dashboard.home') }}">Go back</a></p>
 {% endblock %}

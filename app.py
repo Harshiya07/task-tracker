@@ -12,7 +12,8 @@ from errors import RuleError
 import auth
 import projects
 import tasks
-from auth import login_required
+import dashboard
+
 
 load_dotenv()  # reads .env
 
@@ -25,6 +26,7 @@ app.teardown_appcontext(close_db)  # runs close_db at the end of every request
 app.register_blueprint(auth.bp)  # adds the /login and /logout pages
 app.register_blueprint(projects.bp)  # adds the /projects pages
 app.register_blueprint(tasks.bp)  # adds the task pages
+app.register_blueprint(dashboard.bp)  # adds the dashboard and alerts
 
 # Lets every template use these names.
 app.jinja_env.globals.update(
@@ -46,10 +48,7 @@ def http_error(error):
     return render_template("error.html", title=error.name, message=error.description), error.code
 
 
-@app.route("/")
-@login_required
-def home():
-    return render_template("home.html")
+
 
 
 @app.cli.command("create-user")

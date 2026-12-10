@@ -1,5 +1,43 @@
 {% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1>Hello, {{ g.user.name }}</h1>
-<p>You are logged in as a {{ g.user.role }}.</p>
+<h1>Dashboard</h1>
+<p>Counts cover every task you can see, in projects that are not archived. Weeks run Monday to Sunday.</p>
+
+<table>
+  <tr><th>Open tasks</th><th>Overdue</th><th>Due this week</th><th>Completed this week</th></tr>
+  <tr>
+    <td>{{ numbers.open }}</td>
+    <td>{{ numbers.overdue }}</td>
+    <td>{{ numbers.due_this_week }}</td>
+    <td>{{ numbers.done_this_week }}</td>
+  </tr>
+</table>
+
+<h2>By status</h2>
+<table>
+  {% for key, label in STATUSES.items() %}
+  <tr><td>{{ label }}</td><td>{{ by_status.get(key, 0) }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Open tasks by person</h2>
+{% if by_assignee %}
+<table>
+  {% for row in by_assignee %}<tr><td>{{ row.name }}</td><td>{{ row.n }}</td></tr>{% endfor %}
+</table>
+{% else %}<p>No open tasks.</p>{% endif %}
+
+<h2>Completed per week, last 8 weeks</h2>
+<table>
+  {% for week in weeks %}
+  <tr>
+    <td>Week of {{ week.week.strftime("%d %b") }}</td>
+    <td style="width: 300px; background: #e8e8e8">
+      <div style="background: #4a7bd0; height: 16px; width: {{ (week.n / top * 100) | round }}%"></div>
+    </td>
+    <td>{{ week.n }}</td>
+  </tr>
+  {% endfor %}
+</table>
 {% endblock %}

@@ -77,7 +77,7 @@ def login():
         if user and check_password_hash(user["password_hash"], request.form.get("password", "")):
             session.clear()  # start a fresh session for the new login
             session["user_id"] = user["id"]
-            return redirect(url_for("home"))
+            return redirect(url_for("dashboard.home"))
         # Same message whether the email or the password was wrong,
         # so the page does not reveal who has an account.
         flash("Wrong email or password.")

@@ -108,3 +108,30 @@ CREATE TABLE IF NOT EXISTS task_assignees (
 );
 
 CREATE INDEX IF NOT EXISTS task_assignees_user ON task_assignees (user_id);
+
+
+
+-- When someone dismisses an overdue alert for a task (goal 10).
+-- One row per person and task: dismissing only hides it for that person.
+CREATE TABLE IF NOT EXISTS alert_dismissals (
+    user_id      integer NOT NULL REFERENCES users (id),
+    task_id      integer NOT NULL REFERENCES tasks (id),
+    dismissed_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, task_id)
+);
+
+-- If a task's due date changes, its alert must come back for everyone.
+-- The database does this itself, so no code path (edit page, bulk edit
+-- later, or SQL by hand) can change a due date and forget.
+CREATE OR REPLACE FUNCTION clear_alert_dismissals() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM alert_dismissals WHERE task_id = NEW.id;
+    RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER tasks_due_date_changed
+    AFTER UPDATE OF due_date ON tasks
+    FOR EACH ROW WHEN (OLD.due_date IS DISTINCT FROM NEW.due_date)
+    EXECUTE FUNCTION clear_alert_dismissals();
