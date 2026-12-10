@@ -18,7 +18,7 @@ The Flask app runs on my computer, inside a Python virtual environment, and stor
 | `auth.py` | Login and logout pages, loading the current user, role checks (`login_required`, `manager_required`) and the anti-forgery check on forms |
 | `projects.py` | Project pages: list, view, create, edit, archive, restore, and adding or removing members. It also holds `VISIBLE`, the one SQL condition that decides which projects a user may see |
 | `lifecycle.py` | The status rules: which moves are legal from each status, and the reason when one is not. It has no database code, so the rules can be read in one place |
-| `tasks.py` | Task pages and every change to a task: create, edit, blocking tasks, status moves, comments and deleting. Each change writes its history entry through one function, `record()` |
+| `tasks.py` | Task pages and every change to a task: create, edit, blocking tasks, status moves, assigning, comments and deleting, plus the My tasks page. Each change writes its history entry through one function, `record()` |
 | `errors.py` | `RuleError`, raised when a change breaks a business rule. The app turns it into a page explaining why, with status 409 |
 | `templates/` | The HTML pages. `base.html` is the shared layout that the other pages extend |
 

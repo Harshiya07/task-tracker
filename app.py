@@ -18,6 +18,8 @@ load_dotenv()  # reads .env
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+# Online, the login cookie must only travel over HTTPS. Locally there is no HTTPS.
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE") == "1"
 app.after_request(finish_request)  # commit or undo the request's changes
 app.teardown_appcontext(close_db)  # runs close_db at the end of every request
 app.register_blueprint(auth.bp)  # adds the /login and /logout pages

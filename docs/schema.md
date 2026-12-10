@@ -8,7 +8,7 @@ Answer each of these, in your own words.
 - What did you deliberately denormalise?
 - What would break first if this had 100x the data?
 
-The full definition is in [schema.sql](../schema.sql). This file describes the tables built so far. Assignments and alerts will be added as they are built.
+The full definition is in [schema.sql](../schema.sql). This file describes the tables built so far. Alerts will be added when they are built.
 
 ## Tables
 
@@ -97,10 +97,20 @@ The history of every task. Rows are only ever added.
 
 A trigger refuses every `UPDATE`, `DELETE` and `TRUNCATE` on this table, for everyone, including managers and anyone using SQL directly. Someone who owns the database could still remove the trigger itself, so this protects against mistakes and the application, not against the database owner.
 
+### task_assignees
+
+| Column | Type | Rules |
+|---|---|---|
+| `task_id` | integer | The task |
+| `user_id` | integer | The person assigned |
+| `project_id` | integer | The task's project |
+
+The primary key is (`task_id`, `user_id`), so nobody is assigned to the same task twice. One foreign key checks that the task is in `project_id`; the other points at `project_members`, so the database refuses to assign anyone who is not a member of the task's project. That second key has no `ON DELETE CASCADE` on purpose: removing a member is refused while they are still assigned, so the application must unassign them first, which records each unassignment in history.
+
 ## Relationships
 
 - **One-to-many:** a user owns many projects (`projects.owner_id`); a project has many tasks (`tasks.project_id`); a task has many history entries (`task_events.task_id`); a user creates many tasks and makes many history entries.
-- **Many-to-many:** tasks and the tasks that block them, through `task_blockers`. Users and projects, through `project_members`. One person works on several projects, and one project has several people. A many-to-many relationship cannot be stored in a single column, so it needs its own table with one row per pairing.
+- **Many-to-many:** users and tasks, through `task_assignees`: a task can have several people and a person several tasks. Tasks and the tasks that block them, through `task_blockers`. Users and projects, through `project_members`. One person works on several projects, and one project has several people. A many-to-many relationship cannot be stored in a single column, so it needs its own table with one row per pairing.
 
 ## What the database enforces, and what the application enforces
 
@@ -114,6 +124,7 @@ A trigger refuses every `UPDATE`, `DELETE` and `TRUNCATE` on this table, for eve
 - A project's owner, and every membership, must point to rows that exist (foreign keys).
 - Nobody can be a member of the same project twice.
 - A blocking task is in the same project, and a task cannot block itself.
+- Only project members can be assigned to a project's tasks.
 - Status and its related columns stay consistent (see the tasks table).
 - History cannot be changed or deleted.
 
@@ -125,10 +136,10 @@ It also enforces rules that depend on the previous state or need a clear message
 
 ## Deliberate denormalisation
 
-- **`project_id` in `task_blockers`** repeats what the tasks already know. It is there so that the foreign keys can prove both tasks share a project.
+- **`project_id` in `task_blockers` and `task_assignees`** repeats what the tasks already know. It is there so that foreign keys can prove both tasks share a project, and that an assignee is a member of it.
 - **`completed_at` and `updated_at`** could be worked out from the history, but sorting and the dashboard need them quickly, without searching the history for every task.
 - **History stores readable text**, such as priority "Urgent" rather than 4, and task titles in blocker changes. An entry keeps its meaning even if the value is renamed later.
 
 ## What would break first at 100 times the data
 
-To be completed when the task tables exist, since they will hold most of the data. One known point already: finding all projects for one user searches `project_members` by `user_id`, but the primary key is ordered by `project_id` first, so that search cannot use it. An index on `project_members (user_id)` would fix this.
+To be completed when the task tables exist, since they will hold most of the data. One known point already: finding all projects for one user searches `project_members` by `user_id`, but the primary key is ordered by `project_id` first, so that search cannot use it. An index on `project_members (user_id)` would fix this. (`task_assignees` already has an index on `user_id`, for the My tasks page.)

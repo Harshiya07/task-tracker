@@ -184,7 +184,21 @@ Step 7, which Claude first built in a separate scratch copy and tested with over
 - **No "New task" link.** I had added the tasks query to `projects.py` but not the Tasks section to `project.html`.
 - **Design change found while building.** The way `db.py` saved changes would have kept half-finished changes after a rejected action. It now saves only successful requests (decisions.md, Decision 11).
 
-## 10. Documentation
+## 10. Assignment
+
+### Prompt
+
+> done everything
+
+### What I got
+
+Step 8, tested by Claude in a scratch copy first. Then, because my own testing had not tried the status moves, Claude ran its 45 checks against a copy of my code on a throwaway database, to catch typing mistakes. All passed.
+
+### What went wrong
+
+- I had pasted the Tasks section of `project.html` twice, so the project page showed the list twice. It also stopped one of Claude's scripted edits from applying, which made one scratch test pass for the wrong reason. Claude noticed, made the test stricter, and gave me a whole replacement file instead of an edit.
+
+## 11. Documentation
 
 ### Prompt
 

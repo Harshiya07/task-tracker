@@ -98,3 +98,9 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Rejected:** Allowing it, since loop detection is listed as a stretch idea.
 - **Why:** If A waits for B and B waits for A, neither can ever be Done, so the Done rule would trap them forever. The check is one query, so it was worth doing even though it is optional.
 
+## Decision 16: Unassigning in the app, not with a database cascade
+
+- **Chose:** When someone is removed from a project, the app first unassigns them from each of its tasks, recording each one in the task's history, then removes the membership, all in one transaction.
+- **Rejected:** `ON DELETE CASCADE`, where the database removes the assignments by itself.
+- **Why:** Goal 9 says every unassignment must appear in the task's history. A cascade would remove assignments silently. Leaving the cascade out also means that if the code ever forgot to unassign first, the database would refuse to remove the member, instead of losing history without anyone noticing.
+
