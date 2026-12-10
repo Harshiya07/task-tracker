@@ -198,7 +198,29 @@ Step 8, tested by Claude in a scratch copy first. Then, because my own testing h
 
 - I had pasted the Tasks section of `project.html` twice, so the project page showed the list twice. It also stopped one of Claude's scripted edits from applying, which made one scratch test pass for the wrong reason. Claude noticed, made the test stricter, and gave me a whole replacement file instead of an edit.
 
-## 11. Documentation
+## 11. Deployment
+
+### Prompt
+
+> why r we using supabase and render and are we bulding a mobile app dince readme says only live dashboard also what is the use flask
+
+> i dont see the session pool tab in supabase
+
+> [screenshots of Supabase's Connect window, and of Chrome's "Dangerous site" warning on my live site]
+
+### What I got
+
+An explanation that "live application" means a website reachable at a public link, not a mobile app, and what Flask, Render and Supabase each do. Then step-by-step deployment instructions, corrected as I hit each problem.
+
+### What went wrong
+
+- **Wrong password in the connection string.** I first used my local PostgreSQL password; Supabase has its own.
+- **Special characters in the password** broke the link. I encoded them with Python's `urllib.parse.quote`.
+- **A hidden line break** at the end of the copied link made the database name `postgres` plus a new line. Removed with `.Trim()`.
+- **Chrome's "Dangerous site" warning.** Brand-new sites on free hosting with a login form are sometimes flagged automatically. I checked that nothing was wrong with the site and reported the false flag to Google.
+- Claude's first instructions said to look for a "Session pooler tab"; in the current Supabase layout it is under **Connect → Direct → Connection Method**.
+
+## 12. Documentation
 
 ### Prompt
 

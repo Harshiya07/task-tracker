@@ -21,6 +21,7 @@ Answer each of these, in your own words.
 | 10 Dec | Projects (goal 2) | Built creating, editing, archiving and restoring projects, and adding and removing members. Members only see projects they belong to. |
 | 10 Dec | Tasks, status rules, history (goals 3, 4, 9) | Built tasks with blocking tasks, the status rules, comments, deleting, and a timeline that cannot be changed. History was built at the same time as tasks, because every change has to write to it. |
 | 10 Dec | Assignment (goal 5) | Built assigning and unassigning people, unassigning someone from a project's tasks when they leave the project, and a My tasks page. Then checked goals 1–5 and 9 against a fresh database with 45 automated checks run by Claude; all passed. |
+| 10 Dec | Deployment | Put the app online: database on Supabase, app on Render. Problems: my Supabase password had special characters (fixed by encoding it), the copied connection string had a hidden line break at the end, and Chrome wrongly flagged the new site as dangerous (reported to Google for review). |
 
 *More sessions will be added as the work happens.*
 

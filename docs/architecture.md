@@ -9,7 +9,27 @@ Answer each of these, in your own words, once the system has taken real shape.
 
 ## Current state (10 Dec)
 
-The Flask app runs on my computer, inside a Python virtual environment, and stores its data in a local PostgreSQL database. Users can log in and out, and every page knows who is logged in and their role.
+The app is live at https://task-tracker-1-8mct.onrender.com. Goals 1–5 and 9 are built: login and roles, projects, tasks with blocking tasks and status rules, assignment, and history.
+
+## Where each piece runs
+
+```
+Reviewer's browser  --HTTPS-->  Render (Flask app, run by gunicorn)  --SQL-->  Supabase (PostgreSQL)
+```
+
+| Piece | Online | On my computer |
+|---|---|---|
+| Flask app | Render, free web service, Singapore region. Render installs `requirements.txt` and starts the app with `gunicorn app:app` | `flask --app app run`, inside the virtual environment |
+| PostgreSQL | Supabase, free project, Sydney region | PostgreSQL 18, database `tracker` |
+| Settings | Environment variables in Render's dashboard | The `.env` file |
+
+- **gunicorn** runs the app online, because Flask's own server is only meant for development. gunicorn does not run on Windows, so I still use `flask run` locally.
+- **The app reaches Supabase through its "session pooler"**, not the direct address. The direct address only works over IPv6, which Render does not support.
+- **Supabase's Data API is switched off.** Supabase can expose tables to the internet through its own API, but this app talks to the database only through Flask, so that API would be an extra way in with nothing gained.
+- **The online and local databases are separate**, with their own passwords. `schema.sql` creates the same tables in both, and is safe to re-run because every statement uses `IF NOT EXISTS`.
+- **Updating the live site:** Render redeploys automatically after every `git push` to `main`. A change to `schema.sql` must also be run in Supabase's SQL editor.
+- **Online, the login cookie is only sent over HTTPS** (`COOKIE_SECURE=1`). Locally there is no HTTPS, so the setting is off there.
+- **The free plan sleeps after 15 minutes without visitors**, so the first visit afterwards can take up to a minute.
 
 | File | Job |
 |---|---|

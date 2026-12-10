@@ -104,3 +104,10 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Rejected:** `ON DELETE CASCADE`, where the database removes the assignments by itself.
 - **Why:** Goal 9 says every unassignment must appear in the task's history. A cascade would remove assignments silently. Leaving the cascade out also means that if the code ever forgot to unassign first, the database would refuse to remove the member, instead of losing history without anyone noticing.
 
+## Decision 17: Hosting on Render and Supabase
+
+- **Chose:** Render for the Flask app and Supabase for PostgreSQL, both on free plans.
+- **Rejected:** Vercel, and running my own server.
+- **Why:** Both are suggested in the brief and free. Supabase is plain PostgreSQL, so `schema.sql` runs there unchanged. Render installs Python libraries from `requirements.txt` and redeploys on every push. Vercel suits apps with a separate JavaScript frontend; mine is one Python app that builds its own pages. My own server would mean managing security updates for no gain.
+- **Cost of this choice:** the free Render plan sleeps when unused, so the first visit can be slow. The two services are in different regions (Sydney and Singapore, the closest Render offers), which adds a little time to every database query. A paid plan in one region would fix both.
+
