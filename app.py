@@ -13,6 +13,8 @@ import auth
 import projects
 import tasks
 import dashboard
+import task_list
+
 
 
 load_dotenv()  # reads .env
@@ -27,6 +29,7 @@ app.register_blueprint(auth.bp)  # adds the /login and /logout pages
 app.register_blueprint(projects.bp)  # adds the /projects pages
 app.register_blueprint(tasks.bp)  # adds the task pages
 app.register_blueprint(dashboard.bp)  # adds the dashboard and alerts
+app.register_blueprint(task_list.bp)  # adds the list of all tasks
 
 # Lets every template use these names.
 app.jinja_env.globals.update(

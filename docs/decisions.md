@@ -132,3 +132,11 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Why:** At this size each count takes milliseconds, and counting fresh means the numbers can never be wrong. Running totals would have to be updated by every change, and a missed update would leave them wrong for good. The chart is plain HTML bars, so no chart library was needed.
 - **What it counts:** "Completed this week" and the chart use `completed_at`, so a task that is reopened stops counting. A task with two people assigned counts once for each in "Open tasks by person".
 
+## Decision 21: Searching, filtering and paging in SQL
+
+- **Chose:** Turning the search box and filters into one SQL `WHERE`, with `LIMIT` and `OFFSET` for pages of 25, and a separate count query for the total.
+- **Rejected:** Loading all tasks and filtering in Python or in the browser.
+- **Why:** The brief requires it, and it is also what keeps the page fast as tasks grow: the database only sends one page. The filters live in the address (`/tasks?status=done&sort=priority`), so a filtered list can be bookmarked or shared, and the page links keep the filters.
+- **Safety:** Every value goes into the query as a parameter. The sort order is chosen from a fixed list in the code, so text in the address can never become SQL. Invalid values are ignored rather than causing errors. In the search, `%` and `_` are searched for literally instead of acting as wildcards.
+- **At 100 times the data:** `ILIKE '%word%'` reads every task. A trigram index (`pg_trgm`) or PostgreSQL's full-text search would fix that. `OFFSET` also slows down on very late pages, where "continue after the last task shown" (keyset paging) would be faster.
+

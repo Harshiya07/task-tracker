@@ -23,6 +23,7 @@ Answer each of these, in your own words.
 | 10 Dec | Assignment (goal 5) | Built assigning and unassigning people, unassigning someone from a project's tasks when they leave the project, and a My tasks page. Then checked goals 1–5 and 9 against a fresh database with 45 automated checks run by Claude; all passed. |
 | 10 Dec | Deployment | Put the app online: database on Supabase, app on Render. Problems: my Supabase password had special characters (fixed by encoding it), the copied connection string had a hidden line break at the end, and Chrome wrongly flagged the new site as dangerous (reported to Google for review). |
 | 10 Dec | Dashboard and overdue alerts (goals 8 and 10) | Built the dashboard as the landing page and the alerts page with a count in the navigation. My disk filled up halfway through (0 GB free), which crashed another program; I freed space before committing so no file would be saved half-written. |
+| 10 Dec | All tasks list (goal 6) | Built one list across all my projects with search, five filters, three sort orders and pages of 25, all done in SQL. Claude tested it with 32 tasks, including searches for `%` and `_` and invalid values typed into the address. |
 
 *More sessions will be added as the work happens.*
 

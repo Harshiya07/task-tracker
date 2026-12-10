@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}All tasks{% endblock %}
+{% block content %}
+<h1>All tasks</h1>
+
+<form method="get" action="{{ url_for('task_list.index') }}">
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Search titles and descriptions">
+  <select name="project">
+    <option value="">All projects</option>
+    {% for p in projects %}<option value="{{ p.id }}" {% if filters.project == p.id %}selected{% endif %}>{{ p.key }}: {{ p.name }}</option>{% endfor %}
+  </select>
+  <select name="status">
+    <option value="">Any status</option>
+    {% for key, label in STATUSES.items() %}<option value="{{ key }}" {% if filters.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="assignee">
+    <option value="">Anyone</option>
+    <option value="none" {% if filters.assignee == "none" %}selected{% endif %}>Unassigned</option>
+    {% for person in people %}<option value="{{ person.id }}" {% if filters.assignee == person.id|string %}selected{% endif %}>{{ person.name }}</option>{% endfor %}
+  </select>
+  <select name="priority">
+    <option value="">Any priority</option>
+    {% for value, label in PRIORITIES.items() %}<option value="{{ value }}" {% if filters.priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <label><input type="checkbox" name="overdue" value="1" {% if filters.overdue %}checked{% endif %}> Overdue only</label>
+  <select name="sort">
+    {% for key, sort in sorts.items() %}<option value="{{ key }}" {% if filters.sort == key %}selected{% endif %}>Sort by {{ sort[0] | lower }}</option>{% endfor %}
+  </select>
+  <button>Apply</button>
+  <a href="{{ url_for('task_list.index') }}">Clear</a>
+</form>
+
+{% if total %}
+<p>Showing {{ first }}–{{ last }} of {{ total }} task(s).</p>
+<table>
+  <tr><th>Task</th><th>Project</th><th>Status</th><th>Priority</th><th>Due</th><th>Assigned to</th><th>Last update</th></tr>
+  {% for task in tasks %}
+  <tr>
+    <td><a href="{{ url_for('tasks.show', task_id=task.id) }}">{{ task.project_key }}-{{ task.id }} {{ task.title }}</a></td>
+    <td>{{ task.project_name }}</td>
+    <td>{{ STATUSES[task.status] }}</td>
+    <td>{{ PRIORITIES[task.priority] }}</td>
+    <td>{{ task.due_date or "" }}{% if task.is_overdue %} (overdue){% endif %}</td>
+    <td>{{ task.assignees or "Unassigned" }}</td>
+    <td>{{ task.updated_at.strftime("%d %b %Y %H:%M") }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<p>
+  {% if page > 1 %}<a href="{{ page_url(page - 1) }}">Previous</a>{% endif %}
+  Page {{ page }} of {{ pages }}
+  {% if page < pages %}<a href="{{ page_url(page + 1) }}">Next</a>{% endif %}
+</p>
+{% else %}
+<p>No tasks match.</p>
+{% endif %}
+{% endblock %}

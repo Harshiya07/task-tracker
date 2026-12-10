@@ -9,7 +9,7 @@ Answer each of these, in your own words, once the system has taken real shape.
 
 ## Current state (10 Dec)
 
-The app is live at https://task-tracker-1-8mct.onrender.com. Goals 1–5 and 8–10 are built: login and roles, projects, tasks with blocking tasks and status rules, assignment, the dashboard, history, and overdue alerts.
+The app is live at https://task-tracker-1-8mct.onrender.com. Goals 1–6 and 8–10 are built: login and roles, projects, tasks with blocking tasks and status rules, assignment, the All tasks list, the dashboard, history, and overdue alerts.
 
 ## Where each piece runs
 
@@ -40,6 +40,7 @@ Reviewer's browser  --HTTPS-->  Render (Flask app, run by gunicorn)  --SQL-->  S
 | `lifecycle.py` | The status rules: which moves are legal from each status, and the reason when one is not. It has no database code, so the rules can be read in one place |
 | `tasks.py` | Task pages and every change to a task: create, edit, blocking tasks, status moves, assigning, comments and deleting, plus the My tasks page. Each change writes its history entry through one function, `record()` |
 | `dashboard.py` | The dashboard (the landing page) and the overdue alerts page. It also counts each person's alerts for the badge in the navigation, on every page |
+| `task_list.py` | The All tasks page: search, filters, sorting and pages, all turned into one SQL query. `filter_sql()` builds the conditions, so the CSV export can reuse exactly the same filters |
 | `errors.py` | `RuleError`, raised when a change breaks a business rule. The app turns it into a page explaining why, with status 409 |
 | `templates/` | The HTML pages. `base.html` is the shared layout that the other pages extend |
 
