@@ -166,7 +166,25 @@ Code for `db.py`, the `create-user` command, `auth.py` and three templates, with
 - **"Template not found" after logging in.** I had named a file `home.htm` instead of `home.html`. Claude found it by listing the exact file names.
 - **Forgotten test passwords.** Passwords are stored only as hashes, so they cannot be looked up; an account has to be deleted and created again. This is the intended behaviour.
 
-## 9. Documentation
+## 9. Tasks, status rules and history
+
+### Prompt
+
+> [the psql output showing `ERROR: relation "projects" already exists` and `syntax error at or near "EXISTSproject_members"`]
+
+> i cannot create a tsk inside web poject
+
+### What I got
+
+Step 7, which Claude first built in a separate scratch copy and tested with over 30 checks before giving it to me. One of those checks failed, but Claude found the test itself was wrong: the task in it was already Done, so a different rule correctly refused first. Claude fixed the test, not the code.
+
+### What went wrong
+
+- **Editing `schema.sql`.** I missed `IF NOT EXISTS` on one line and left out a space on another. The new tables were still created, and the two lines were fixed.
+- **No "New task" link.** I had added the tasks query to `projects.py` but not the Tasks section to `project.html`.
+- **Design change found while building.** The way `db.py` saved changes would have kept half-finished changes after a rejected action. It now saves only successful requests (decisions.md, Decision 11).
+
+## 10. Documentation
 
 ### Prompt
 

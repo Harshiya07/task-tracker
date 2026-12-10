@@ -8,7 +8,7 @@ Answer each of these, in your own words.
 - What did you deliberately denormalise?
 - What would break first if this had 100x the data?
 
-The full definition is in [schema.sql](../schema.sql). This file describes the tables built so far (users, projects and project members). Tasks, assignments, history and alerts will be added as they are built.
+The full definition is in [schema.sql](../schema.sql). This file describes the tables built so far. Assignments and alerts will be added as they are built.
 
 ## Tables
 
@@ -52,10 +52,55 @@ Who is on which project.
 
 The primary key is the pair (`project_id`, `user_id`), so the same person cannot be added to a project twice.
 
+### tasks
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | integer | Primary key |
+| `project_id` | integer | Required; the project it belongs to |
+| `title` | text | Required, cannot be empty |
+| `description` | text | Empty text if not given |
+| `priority` | smallint | 1 to 4 (Low, Medium, High, Urgent) |
+| `status` | text | One of `backlog`, `in_progress`, `in_review`, `blocked`, `done` |
+| `blocked_from` | text | `in_progress` or `in_review`. Set only while the task is blocked, so unblocking knows where to return |
+| `due_date` | date | Optional |
+| `completed_at` | timestamptz | Set only while the task is Done |
+| `created_by` | integer | The user who created it |
+| `created_at`, `updated_at` | timestamptz | Set automatically; `updated_at` changes with every change or comment |
+| `deleted_at` | timestamptz | Empty unless deleted. Deleting only sets this |
+
+Two checks keep related columns in step: a task is Blocked exactly when `blocked_from` is set, and Done exactly when `completed_at` is set. `UNIQUE (id, project_id)` exists so that other tables can refer to a task and its project together.
+
+### task_blockers
+
+| Column | Type | Rules |
+|---|---|---|
+| `task_id` | integer | The task that is blocked |
+| `blocker_id` | integer | The task blocking it |
+| `project_id` | integer | Their shared project |
+
+The primary key is (`task_id`, `blocker_id`). Both foreign keys include `project_id`, so the database refuses a blocker from another project. A task cannot block itself.
+
+### task_events
+
+The history of every task. Rows are only ever added.
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | bigint | Primary key; also gives the order of events |
+| `task_id` | integer | The task |
+| `actor_id` | integer | Who did it |
+| `kind` | text | `created`, `changed`, `assigned`, `unassigned`, `commented` or `deleted` |
+| `field` | text | For changes: which field |
+| `old_value`, `new_value` | text | For changes: before and after, as readable text. A comment's text is in `new_value` |
+| `created_at` | timestamptz | When it happened |
+
+A trigger refuses every `UPDATE`, `DELETE` and `TRUNCATE` on this table, for everyone, including managers and anyone using SQL directly. Someone who owns the database could still remove the trigger itself, so this protects against mistakes and the application, not against the database owner.
+
 ## Relationships
 
-- **One-to-many:** a user can own many projects; each project has exactly one owner (`projects.owner_id`).
-- **Many-to-many:** users and projects, through `project_members`. One person works on several projects, and one project has several people. A many-to-many relationship cannot be stored in a single column, so it needs its own table with one row per pairing.
+- **One-to-many:** a user owns many projects (`projects.owner_id`); a project has many tasks (`tasks.project_id`); a task has many history entries (`task_events.task_id`); a user creates many tasks and makes many history entries.
+- **Many-to-many:** tasks and the tasks that block them, through `task_blockers`. Users and projects, through `project_members`. One person works on several projects, and one project has several people. A many-to-many relationship cannot be stored in a single column, so it needs its own table with one row per pairing.
 
 ## What the database enforces, and what the application enforces
 
@@ -68,16 +113,21 @@ The primary key is the pair (`project_id`, `user_id`), so the same person cannot
 - The project key's format.
 - A project's owner, and every membership, must point to rows that exist (foreign keys).
 - Nobody can be a member of the same project twice.
+- A blocking task is in the same project, and a task cannot block itself.
+- Status and its related columns stay consistent (see the tasks table).
+- History cannot be changed or deleted.
 
 If the application has a bug, the database still refuses invalid data.
 
 **The application enforces rules that depend on who is asking**, such as "only managers can create or archive projects" and "members only see projects they belong to". The database cannot know who is using the website, so these belong in the Flask code. They are checked on the server for every request, not just hidden on the page.
 
-It also enforces a few rules that need a friendly message or the previous state: a project's owner is always added as a member and cannot be removed, and archived projects cannot be changed. The key's format is checked in Python too, purely to show a clear message; the database checks it again.
+It also enforces rules that depend on the previous state or need a clear message: which status moves are legal, no Done while a blocking task is unfinished, no loops between blocking tasks (a chain that leads back to the same task, which could never be finished), no changes to deleted tasks or archived projects, and a project's owner is always added as a member and cannot be removed. The key's format is checked in Python too, purely to show a clear message; the database checks it again.
 
 ## Deliberate denormalisation
 
-None so far. Each fact is stored once.
+- **`project_id` in `task_blockers`** repeats what the tasks already know. It is there so that the foreign keys can prove both tasks share a project.
+- **`completed_at` and `updated_at`** could be worked out from the history, but sorting and the dashboard need them quickly, without searching the history for every task.
+- **History stores readable text**, such as priority "Urgent" rather than 4, and task titles in blocker changes. An entry keeps its meaning even if the value is renamed later.
 
 ## What would break first at 100 times the data
 

@@ -14,9 +14,12 @@ The Flask app runs on my computer, inside a Python virtual environment, and stor
 | File | Job |
 |---|---|
 | `app.py` | Creates the app, loads settings from `.env`, connects the other parts, and has a `create-user` terminal command |
-| `db.py` | Opens one database connection per request, saves the request's changes if it succeeded or undoes them if it failed, then closes the connection |
+| `db.py` | Opens one database connection per request. After the response is ready, it saves the request's changes if the status is below 400 and undoes them otherwise, then closes the connection |
 | `auth.py` | Login and logout pages, loading the current user, role checks (`login_required`, `manager_required`) and the anti-forgery check on forms |
 | `projects.py` | Project pages: list, view, create, edit, archive, restore, and adding or removing members. It also holds `VISIBLE`, the one SQL condition that decides which projects a user may see |
+| `lifecycle.py` | The status rules: which moves are legal from each status, and the reason when one is not. It has no database code, so the rules can be read in one place |
+| `tasks.py` | Task pages and every change to a task: create, edit, blocking tasks, status moves, comments and deleting. Each change writes its history entry through one function, `record()` |
+| `errors.py` | `RuleError`, raised when a change breaks a business rule. The app turns it into a page explaining why, with status 409 |
 | `templates/` | The HTML pages. `base.html` is the shared layout that the other pages extend |
 
 ### One request from end to end: logging in
@@ -29,6 +32,16 @@ The Flask app runs on my computer, inside a Python virtual environment, and stor
 6. If it matches, the session is cleared and refilled with only the user's ID. Flask stores the session in a cookie signed with `SECRET_KEY`, so it cannot be edited without the signature failing.
 7. On every later request, `auth.py` reads that ID and loads the user, including their current role, from the database.
 8. If it does not match, the same message is shown whether the email or the password was wrong, so the page does not reveal who has an account.
+
+### One request from end to end: moving a task to Done
+
+1. The task page shows only the moves `lifecycle.legal_moves` allows. With an unfinished blocking task, there is no Done button.
+2. Clicking **Move to Done** posts `status=done` to `/tasks/<id>/move`, with the anti-forgery token.
+3. `auth.py` loads the user and checks the token.
+4. `get_task` loads the task through the shared `VISIBLE` condition; a task in a project the user cannot see answers 404. `get_task_for_change` then locks the row (`FOR UPDATE`), so nobody else can change it until this request finishes, and refuses deleted tasks and archived projects.
+5. `lifecycle.check_move` checks the move again. The server never trusts the page, because anyone can send a request without it. An illegal move raises `RuleError`, which becomes a 409 page with the reason.
+6. If legal, one `UPDATE` sets the status and `completed_at`, and `record()` adds the history entry.
+7. `db.finish_request` commits both together, because the response succeeded. Had anything failed, both would be undone.
 
 ### Settings
 

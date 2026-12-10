@@ -66,3 +66,35 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Rejected:** Allowing changes while archived.
 - **Why:** The brief says archiving hides a project but keeps its data. It does not say what happens to changes. An archived project is finished work, so changing it is more likely a mistake than intended. Restoring takes one click if it really is needed. This was my own choice, where the brief left it open.
 
+## Decision 11: When a request's changes are saved
+
+- **Chose:** Saving (committing) a request's database changes only if its response status is below 400, and undoing them otherwise.
+- **Rejected:** Saving whenever the request finished without a Python error.
+- **Why:** A rejected change, such as an illegal status move, answers with an error page, not a Python error. Under the old rule, anything changed before the rule was checked would have been saved. Now a request is all or nothing.
+- **Later reversed:** The first version of `db.py` used the rejected rule, and it worked for login and projects. I reversed it while building tasks, once errors started being shown as pages. One side effect: terminal commands such as `create-user` are not requests, so they now save explicitly.
+
+## Decision 12: Deleting a task hides it
+
+- **Chose:** Setting `deleted_at` instead of removing the row. Managers can still open a deleted task and read its history.
+- **Rejected:** Removing the row.
+- **Why:** Goal 3 says tasks can be deleted, and goal 9 says history can never be deleted. Removing the row would remove its history too. The cost is that every task query must leave out deleted tasks. Tasks that were waiting for a deleted task are released, and that is recorded in their history.
+
+## Decision 13: History protected by the database
+
+- **Chose:** A trigger that refuses any change to `task_events`, and one function, `record()`, that every change calls in the same transaction as the change.
+- **Rejected:** Only relying on the code never editing history.
+- **Why:** The brief says nobody can rewrite history, managers included. With the trigger, even a bug or someone using SQL directly cannot do it. Writing the change and its history entry in one transaction means neither can be saved without the other.
+
+## Decision 14: All status rules in one file
+
+- **Chose:** `lifecycle.py`, a small file with no database code, listing the allowed moves. The page uses it to show only legal buttons, and the server uses it to check every move.
+- **Rejected:** Writing the checks inside each page's code.
+- **Why:** If the buttons and the server checks came from different code, they could disagree. One list means the rules are written once and are easy to read and explain. Bulk changes (goal 7) will use it too.
+- **Smaller choices where the brief was open:** Reopening a Done task returns it to In Progress, since reopening means there is more work. In Review cannot go back to In Progress, because the brief lists the allowed moves and says every other jump must be rejected.
+
+## Decision 15: Refusing loops between blocking tasks
+
+- **Chose:** Before adding a blocking task, following the chain of blockers with a recursive SQL query, and refusing if it leads back to the same task.
+- **Rejected:** Allowing it, since loop detection is listed as a stretch idea.
+- **Why:** If A waits for B and B waits for A, neither can ever be Done, so the Done rule would trap them forever. The check is one query, so it was worth doing even though it is optional.
+
