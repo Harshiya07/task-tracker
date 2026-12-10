@@ -92,3 +92,19 @@ $$;
 CREATE OR REPLACE TRIGGER task_events_append_only
     BEFORE UPDATE OR DELETE OR TRUNCATE ON task_events
     FOR EACH STATEMENT EXECUTE FUNCTION reject_history_change();
+
+
+-- Who is assigned to which task. Only members of the task's project can be:
+-- the second foreign key points at project_members, so the database refuses anyone else.
+CREATE TABLE IF NOT EXISTS task_assignees (
+    task_id    integer NOT NULL,
+    user_id    integer NOT NULL,
+    project_id integer NOT NULL,
+    PRIMARY KEY (task_id, user_id),
+    FOREIGN KEY (task_id, project_id) REFERENCES tasks (id, project_id),
+    -- No ON DELETE CASCADE on purpose: the app must unassign people itself,
+    -- so that each unassignment is recorded in the task's history.
+    FOREIGN KEY (project_id, user_id) REFERENCES project_members (project_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS task_assignees_user ON task_assignees (user_id);

@@ -24,35 +24,18 @@
 {% if not project.archived_at %}<p><a href="{{ url_for('tasks.new', project_id=project.id) }}">New task</a></p>{% endif %}
 {% if tasks %}
 <table>
-  <tr><th>Task</th><th>Status</th><th>Priority</th><th>Due</th></tr>
+  <tr><th>Task</th><th>Status</th><th>Priority</th><th>Due</th><th>Assigned to</th></tr>
   {% for task in tasks %}
   <tr>
     <td><a href="{{ url_for('tasks.show', task_id=task.id) }}">{{ project.key }}-{{ task.id }} {{ task.title }}</a></td>
     <td>{{ STATUSES[task.status] }}</td>
     <td>{{ PRIORITIES[task.priority] }}</td>
     <td>{{ task.due_date or "" }}{% if task.is_overdue %} (overdue){% endif %}</td>
+    <td>{{ task.assignees or "Nobody" }}</td>
   </tr>
   {% endfor %}
 </table>
 {% else %}<p>No tasks yet.</p>{% endif %}
-
-
-<h2>Tasks</h2>
-{% if not project.archived_at %}<p><a href="{{ url_for('tasks.new', project_id=project.id) }}">New task</a></p>{% endif %}
-{% if tasks %}
-<table>
-  <tr><th>Task</th><th>Status</th><th>Priority</th><th>Due</th></tr>
-  {% for task in tasks %}
-  <tr>
-    <td><a href="{{ url_for('tasks.show', task_id=task.id) }}">{{ project.key }}-{{ task.id }} {{ task.title }}</a></td>
-    <td>{{ STATUSES[task.status] }}</td>
-    <td>{{ PRIORITIES[task.priority] }}</td>
-    <td>{{ task.due_date or "" }}{% if task.is_overdue %} (overdue){% endif %}</td>
-  </tr>
-  {% endfor %}
-</table>
-{% else %}<p>No tasks yet.</p>{% endif %}
-
 
 <h2>Members</h2>
 <ul>

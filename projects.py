@@ -72,7 +72,9 @@ def show(project_id):
     member_ids = {member["id"] for member in members}
     others = [user for user in all_users() if user["id"] not in member_ids]
     tasks = get_db().execute(
-        """SELECT t.*, (t.status <> 'done' AND t.due_date < current_date) IS TRUE AS is_overdue
+           """SELECT t.*, (t.status <> 'done' AND t.due_date < current_date) IS TRUE AS is_overdue,
+                  (SELECT string_agg(u.name, ', ' ORDER BY u.name) FROM task_assignees a
+                   JOIN users u ON u.id = a.user_id WHERE a.task_id = t.id) AS assignees
            FROM tasks t WHERE t.project_id = %s AND t.deleted_at IS NULL
            ORDER BY t.status = 'done', t.due_date NULLS LAST, t.priority DESC, t.id""",
         [project_id],
@@ -197,11 +199,16 @@ def remove_member(project_id, user_id):
     require_active(project)
     if user_id == project["owner_id"]:
         abort(409, "The owner cannot be removed. Choose another owner first.")
-    # When tasks exist (goal 5), this will also unassign the person from
-    # this project's tasks, in the same transaction.
+    # Imported here, not at the top, because tasks.py already imports this
+    # file; importing each other at the top would fail.
+    from tasks import unassign_from_project
+
+    # Unassign first and record it in each task's history. Same transaction,
+    # so either both happen or neither does.
+    count = unassign_from_project(project_id, user_id)
     get_db().execute(
         "DELETE FROM project_members WHERE project_id = %s AND user_id = %s",
         [project_id, user_id],
     )
-    flash("Member removed.")
+    flash(f"Member removed and unassigned from {count} task(s).")
     return redirect(url_for("projects.show", project_id=project_id))

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}My tasks{% endblock %}
+{% block content %}
+<h1>My tasks</h1>
+{% if tasks %}
+<table>
+  <tr><th>Task</th><th>Project</th><th>Status</th><th>Priority</th><th>Due</th></tr>
+  {% for task in tasks %}
+  <tr>
+    <td><a href="{{ url_for('tasks.show', task_id=task.id) }}">{{ task.project_key }}-{{ task.id }} {{ task.title }}</a></td>
+    <td>{{ task.project_name }}</td>
+    <td>{{ STATUSES[task.status] }}</td>
+    <td>{{ PRIORITIES[task.priority] }}</td>
+    <td>{{ task.due_date or "" }}{% if task.is_overdue %} (overdue){% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>Nothing is assigned to you.</p>
+{% endif %}
+{% endblock %}

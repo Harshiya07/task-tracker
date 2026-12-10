@@ -177,6 +177,35 @@ def set_blockers(task, new_ids):
     record(task["id"], "changed", "blocking tasks", names(before), names(blockers_of(task["id"])))
 
 
+# --- Assignment --------------------------------------------------------------
+
+def assignees_of(task_id):
+    return get_db().execute(
+        """SELECT u.id, u.name FROM task_assignees a JOIN users u ON u.id = a.user_id
+           WHERE a.task_id = %s ORDER BY u.name""",
+        [task_id],
+    ).fetchall()
+
+
+def unassign_from_project(project_id, user_id):
+    """Unassign someone from every task in a project, recording each one.
+
+    Called when they are removed from the project. It must run before the
+    membership row is deleted, or the database would refuse the deletion.
+    """
+    rows = get_db().execute(
+        """DELETE FROM task_assignees a USING users u
+           WHERE a.project_id = %s AND a.user_id = %s AND u.id = a.user_id
+           RETURNING a.task_id, u.name""",
+        [project_id, user_id],
+    ).fetchall()
+    for row in rows:
+        record(row["task_id"], "unassigned", old=row["name"])
+    return len(rows)
+
+
+
+
 # --- Pages -------------------------------------------------------------------
 
 @bp.get("/tasks/<int:task_id>")
@@ -190,9 +219,18 @@ def show(task_id):
            WHERE e.task_id = %s ORDER BY e.id DESC""",
         [task_id],
     ).fetchall()
+    assignees = assignees_of(task_id)
+    assigned_ids = {person["id"] for person in assignees}
+    # Only project members can be assigned, so only they are offered.
+    assignable = get_db().execute(
+        """SELECT u.id, u.name FROM project_members m JOIN users u ON u.id = m.user_id
+           WHERE m.project_id = %s ORDER BY u.name""",
+        [task["project_id"]],
+    ).fetchall()
     return render_template(
         "task.html", task=task, moves=moves, can_change=can_change, timeline=timeline,
-        blockers=blockers_of(task_id), waiting=waiting_on(task_id),
+        blockers=blockers_of(task_id), waiting=waiting_on(task_id), assignees=assignees,
+        assignable=[person for person in assignable if person["id"] not in assigned_ids],
     )
 
 
@@ -294,3 +332,64 @@ def delete(task_id):
     record(task_id, "deleted")
     flash("Task deleted. Its history is kept.")
     return redirect(url_for("projects.show", project_id=task["project_id"]))
+
+
+
+
+@bp.post("/tasks/<int:task_id>/assign")
+@login_required
+def assign(task_id):
+    get_task(task_id)
+    task = get_task_for_change(task_id)
+    user_id = request.form.get("user_id", type=int)
+    person = get_db().execute(
+        """SELECT u.id, u.name FROM project_members m JOIN users u ON u.id = m.user_id
+           WHERE m.project_id = %s AND m.user_id = %s""",
+        [task["project_id"], user_id],
+    ).fetchone()
+    # Checked here for a clear message; the database's foreign key checks it again.
+    if person is None:
+        raise RuleError("Only members of this task's project can be assigned to it.")
+    added = get_db().execute(
+        """INSERT INTO task_assignees (task_id, user_id, project_id) VALUES (%s, %s, %s)
+           ON CONFLICT DO NOTHING""",
+        [task_id, user_id, task["project_id"]],
+    ).rowcount
+    if not added:
+        raise RuleError(f"{person['name']} is already assigned.")
+    record(task_id, "assigned", new=person["name"])
+    return redirect(url_for("tasks.show", task_id=task_id))
+
+
+@bp.post("/tasks/<int:task_id>/unassign")
+@login_required
+def unassign(task_id):
+    get_task(task_id)
+    get_task_for_change(task_id)
+    person = get_db().execute(
+        """DELETE FROM task_assignees a USING users u
+           WHERE a.task_id = %s AND a.user_id = %s AND u.id = a.user_id
+           RETURNING u.name""",
+        [task_id, request.form.get("user_id", type=int)],
+    ).fetchone()
+    if person is None:
+        raise RuleError("That person is not assigned to this task.")
+    record(task_id, "unassigned", old=person["name"])
+    return redirect(url_for("tasks.show", task_id=task_id))
+
+
+@bp.get("/my-tasks")
+@login_required
+def my_tasks():
+    """Everything assigned to the current user, across all their projects."""
+    tasks = get_db().execute(
+        f"""SELECT t.*, p.key AS project_key, p.name AS project_name,
+                   (t.status <> 'done' AND t.due_date < current_date) IS TRUE AS is_overdue
+            FROM tasks t
+            JOIN projects p ON p.id = t.project_id
+            JOIN task_assignees a ON a.task_id = t.id AND a.user_id = %(user_id)s
+            WHERE {VISIBLE} AND t.deleted_at IS NULL AND p.archived_at IS NULL
+            ORDER BY t.status = 'done', t.due_date NULLS LAST, t.priority DESC, t.id""",
+        viewer(),
+    ).fetchall()
+    return render_template("my_tasks.html", tasks=tasks)

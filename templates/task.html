@@ -34,6 +34,29 @@
 </p>
 {% endif %}
 
+<h2>Assigned to</h2>
+<ul>
+  {% for person in assignees %}
+  <li>
+    {{ person.name }}
+    {% if can_change %}
+    <form method="post" action="{{ url_for('tasks.unassign', task_id=task.id) }}" style="display:inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="user_id" value="{{ person.id }}"><button>Unassign</button>
+    </form>
+    {% endif %}
+  </li>
+  {% else %}<li>Nobody yet.</li>{% endfor %}
+</ul>
+{% if can_change and assignable %}
+<form method="post" action="{{ url_for('tasks.assign', task_id=task.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <select name="user_id">{% for person in assignable %}<option value="{{ person.id }}">{{ person.name }}</option>{% endfor %}</select>
+  <button>Assign</button>
+</form>
+{% endif %}
+
+
 <h2>Description</h2>
 <p style="white-space: pre-wrap">{{ task.description or "No description." }}</p>
 
