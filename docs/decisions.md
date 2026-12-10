@@ -47,3 +47,22 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Chose:** A random token stored in each visitor's session and added as a hidden field to every form. A post without the right token is refused.
 - **Rejected:** No protection, or adding the Flask-WTF library for it.
 - **Why:** Without it, another website could make a logged-in manager's browser submit one of our forms, for example to archive a project. The check is about 10 lines, so a library was not needed. The session cookie is also set to `SameSite=Lax` by Flask's default, which helps too, but the token does not depend on browser behaviour.
+
+## Decision 8: One shared rule for who can see what
+
+- **Chose:** A single SQL condition, `VISIBLE` in `projects.py`, included in every query that returns projects. Managers see every project; members see only projects they belong to.
+- **Rejected:** Checking access separately in each page's code.
+- **Why:** If each page wrote its own check, one forgotten check would leak a project. With one shared condition, the rule is written once, and a project a user may not see is never even loaded. Tasks will reuse the same condition.
+
+## Decision 9: Answering 404 for projects a user cannot see
+
+- **Chose:** "Not found" (404) when a member opens a project they are not on.
+- **Rejected:** "Forbidden" (403).
+- **Why:** 403 would confirm that the project exists, which tells outsiders something. 404 reveals nothing. Pages that only managers may use, such as creating a project, do answer 403, because they exist for everyone.
+
+## Decision 10: Archived projects are read-only
+
+- **Chose:** Refusing edits and membership changes on an archived project until a manager restores it.
+- **Rejected:** Allowing changes while archived.
+- **Why:** The brief says archiving hides a project but keeps its data. It does not say what happens to changes. An archived project is finished work, so changing it is more likely a mistake than intended. Restoring takes one click if it really is needed. This was my own choice, where the brief left it open.
+

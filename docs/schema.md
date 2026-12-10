@@ -71,7 +71,9 @@ The primary key is the pair (`project_id`, `user_id`), so the same person cannot
 
 If the application has a bug, the database still refuses invalid data.
 
-**The application will enforce rules that depend on who is asking**, such as "only managers can create or archive projects" and "members only see projects they belong to". The database cannot know who is using the website, so these belong in the Flask code. They are checked on the server for every request, not just hidden on the page.
+**The application enforces rules that depend on who is asking**, such as "only managers can create or archive projects" and "members only see projects they belong to". The database cannot know who is using the website, so these belong in the Flask code. They are checked on the server for every request, not just hidden on the page.
+
+It also enforces a few rules that need a friendly message or the previous state: a project's owner is always added as a member and cannot be removed, and archived projects cannot be changed. The key's format is checked in Python too, purely to show a clear message; the database checks it again.
 
 ## Deliberate denormalisation
 

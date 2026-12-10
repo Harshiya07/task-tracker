@@ -18,6 +18,7 @@ Answer each of these, in your own words.
 
 | 10 Dec | Database, part 1 | Designed the users, projects and project members tables in `schema.sql` and created them in a local PostgreSQL database. I had forgotten the PostgreSQL password, so I reset it first. |
 | 10 Dec | Login (goal 1) | Connected Flask to PostgreSQL, added a terminal command to create users, then built login, logout, role checks and protection against forged forms. |
+| 10 Dec | Projects (goal 2) | Built creating, editing, archiving and restoring projects, and adding and removing members. Members only see projects they belong to. |
 
 *More sessions will be added as the work happens.*
 

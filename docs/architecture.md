@@ -16,6 +16,7 @@ The Flask app runs on my computer, inside a Python virtual environment, and stor
 | `app.py` | Creates the app, loads settings from `.env`, connects the other parts, and has a `create-user` terminal command |
 | `db.py` | Opens one database connection per request, saves the request's changes if it succeeded or undoes them if it failed, then closes the connection |
 | `auth.py` | Login and logout pages, loading the current user, role checks (`login_required`, `manager_required`) and the anti-forgery check on forms |
+| `projects.py` | Project pages: list, view, create, edit, archive, restore, and adding or removing members. It also holds `VISIBLE`, the one SQL condition that decides which projects a user may see |
 | `templates/` | The HTML pages. `base.html` is the shared layout that the other pages extend |
 
 ### One request from end to end: logging in
