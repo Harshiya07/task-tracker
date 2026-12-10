@@ -71,7 +71,15 @@ def show(project_id):
     ).fetchall()
     member_ids = {member["id"] for member in members}
     others = [user for user in all_users() if user["id"] not in member_ids]
-    return render_template("project.html", project=project, members=members, others=others)
+    tasks = get_db().execute(
+        """SELECT t.*, (t.status <> 'done' AND t.due_date < current_date) IS TRUE AS is_overdue
+           FROM tasks t WHERE t.project_id = %s AND t.deleted_at IS NULL
+           ORDER BY t.status = 'done', t.due_date NULLS LAST, t.priority DESC, t.id""",
+        [project_id],
+    ).fetchall()
+    return render_template(
+        "project.html", project=project, members=members, others=others, tasks=tasks
+    )
 
 
 @bp.route("/new", methods=["GET", "POST"])

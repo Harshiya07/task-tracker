@@ -3,20 +3,46 @@ import os
 import click
 from dotenv import load_dotenv
 from flask import Flask, render_template
+from werkzeug.exceptions import HTTPException
 from werkzeug.security import generate_password_hash
 
-from db import close_db, get_db
+import lifecycle
+from db import close_db, finish_request, get_db
+from errors import RuleError
 import auth
 import projects
+import tasks
 from auth import login_required
 
 load_dotenv()  # reads .env
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+app.after_request(finish_request)  # commit or undo the request's changes
 app.teardown_appcontext(close_db)  # runs close_db at the end of every request
 app.register_blueprint(auth.bp)  # adds the /login and /logout pages
 app.register_blueprint(projects.bp)  # adds the /projects pages
+app.register_blueprint(tasks.bp)  # adds the task pages
+
+# Lets every template use these names.
+app.jinja_env.globals.update(
+    STATUSES=lifecycle.STATUSES,
+    PRIORITIES=tasks.PRIORITIES,
+    move_label=lifecycle.move_label,
+)
+
+
+@app.errorhandler(RuleError)
+def rule_error(error):
+    """A broken business rule: explain it, with status 409 (conflict)."""
+    return render_template("error.html", title="That change was rejected", message=error), 409
+
+
+@app.errorhandler(HTTPException)
+def http_error(error):
+    """403, 404 and other errors, shown inside our own page layout."""
+    return render_template("error.html", title=error.name, message=error.description), error.code
+
 
 @app.route("/")
 @login_required
@@ -35,4 +61,5 @@ def create_user(email, name, role):
         "INSERT INTO users (email, name, password_hash, role) VALUES (%s, %s, %s, %s)",
         [email.lower(), name, generate_password_hash(password), role],
     )
+    get_db().commit()  # terminal commands are not requests, so save here
     click.echo(f"Created {role}: {email}")

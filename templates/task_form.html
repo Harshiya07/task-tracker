@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit task" if task else "New task" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit task" if task else "New task" }} in {{ project.name }}</h1>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p><label>Title <input name="title" value="{{ values.title or '' }}" required></label></p>
+  <p><label>Description<br><textarea name="description" rows="4" cols="50">{{ values.description or '' }}</textarea></label></p>
+  <p><label>Priority
+    <select name="priority">
+      {% for number, label in PRIORITIES.items() %}
+      <option value="{{ number }}" {{ "selected" if number|string == values.priority|string }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label></p>
+  <p><label>Due date (optional) <input type="date" name="due_date" value="{{ values.due_date or '' }}"></label></p>
+  {% if candidates %}
+  <fieldset>
+    <legend>Blocked by</legend>
+    {% for other in candidates %}
+    <label><input type="checkbox" name="blocker_ids" value="{{ other.id }}" {{ "checked" if other.id in blocker_ids }}>
+      #{{ other.id }} {{ other.title }} ({{ STATUSES[other.status] }})</label><br>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
+  <p><button>Save task</button></p>
+</form>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('projects.show', project_id=task.project_id) }}">{{ task.project_name }}</a> / {{ task.project_key }}-{{ task.id }}</p>
+<h1>{{ task.title }}</h1>
+{% if task.deleted_at %}<p><strong>This task was deleted. Its history is kept.</strong></p>
+{% elif task.archived_at %}<p><strong>This project is archived, so the task cannot be changed.</strong></p>{% endif %}
+
+<p>
+  Status: <strong>{{ STATUSES[task.status] }}</strong> ·
+  Priority: {{ PRIORITIES[task.priority] }} ·
+  Due: {{ task.due_date or "none" }}{% if task.is_overdue %} <strong>(overdue)</strong>{% endif %} ·
+  Created by {{ task.creator_name }}
+</p>
+
+{% for target in moves %}
+<form method="post" action="{{ url_for('tasks.move', task_id=task.id) }}" style="display:inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="status" value="{{ target }}">
+  <button>{{ move_label(task, target) }}</button>
+</form>
+{% endfor %}
+{% if task.status == "in_review" and can_change and "done" not in moves %}
+<p>This can move to Done once its blocking tasks are finished.</p>{% endif %}
+
+{% if can_change %}
+<p>
+  <a href="{{ url_for('tasks.edit', task_id=task.id) }}">Edit</a>
+  {% if g.user.role == "manager" %}
+  <form method="post" action="{{ url_for('tasks.delete', task_id=task.id) }}" style="display:inline" onsubmit="return confirm('Delete this task?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Delete</button>
+  </form>
+  {% endif %}
+</p>
+{% endif %}
+
+<h2>Description</h2>
+<p style="white-space: pre-wrap">{{ task.description or "No description." }}</p>
+
+{% if blockers %}<h2>Blocked by</h2><ul>{% for b in blockers %}<li><a href="{{ url_for('tasks.show', task_id=b.id) }}">#{{ b.id }} {{ b.title }}</a> ({{ STATUSES[b.status] }})</li>{% endfor %}</ul>{% endif %}
+{% if waiting %}<h2>Waiting for this task</h2><ul>{% for w in waiting %}<li><a href="{{ url_for('tasks.show', task_id=w.id) }}">#{{ w.id }} {{ w.title }}</a> ({{ STATUSES[w.status] }})</li>{% endfor %}</ul>{% endif %}
+
+<h2>Timeline</h2>
+{% if can_change %}
+<form method="post" action="{{ url_for('tasks.comment', task_id=task.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <textarea name="body" rows="3" cols="50" required></textarea><br>
+  <button>Post comment</button>
+</form>
+{% endif %}
+<ul>
+  {% for event in timeline %}
+  <li>
+    <strong>{{ event.actor }}</strong>
+    {% if event.kind == "created" %}created the task
+    {% elif event.kind == "deleted" %}deleted the task
+    {% elif event.kind == "assigned" %}assigned {{ event.new_value }}
+    {% elif event.kind == "unassigned" %}unassigned {{ event.old_value }}
+    {% elif event.kind == "commented" %}commented: <span style="white-space: pre-wrap">{{ event.new_value }}</span>
+    {% else %}changed {{ event.field|replace("_", " ") }} from <em>{{ event.old_value or "empty" }}</em> to <em>{{ event.new_value or "empty" }}</em>{% endif %}
+    · {{ event.created_at.strftime("%Y-%m-%d %H:%M") }}
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}
