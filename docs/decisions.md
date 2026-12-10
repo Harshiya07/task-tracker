@@ -111,3 +111,24 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Why:** Both are suggested in the brief and free. Supabase is plain PostgreSQL, so `schema.sql` runs there unchanged. Render installs Python libraries from `requirements.txt` and redeploys on every push. Vercel suits apps with a separate JavaScript frontend; mine is one Python app that builds its own pages. My own server would mean managing security updates for no gain.
 - **Cost of this choice:** the free Render plan sleeps when unused, so the first visit can be slow. The two services are in different regions (Sydney and Singapore, the closest Render offers), which adds a little time to every database query. A paid plan in one region would fix both.
 
+## Decision 18: Members can assign tasks
+
+- **Chose:** Anyone who can see a task can assign or unassign people, as long as those people are members of the task's project.
+- **Rejected:** Letting only managers assign.
+- **Why:** Goal 1 lists exactly what only managers can do: create and archive projects, change who is on a project, and delete tasks. Assigning is not on that list, and goal 5 adds only one limit: assignees must be project members. "Who is on a project" means membership, which stays manager-only. In practice, people often take a task themselves or pass it to a teammate, and the manager still controls who can be assigned at all.
+
+## Decision 19: Alerts come back through a database trigger
+
+- **Chose:** Storing dismissals in their own table, and a trigger on `tasks` that deletes a task's dismissals whenever its due date changes.
+- **Rejected:** Deleting dismissals in the edit page's code; or storing the due date with the dismissal and comparing them.
+- **Why:** The brief says the alert must come back if the due date changes. Bulk changes (goal 7) will also change due dates, and code in one page would have to be repeated there. The trigger works however the date is changed. Comparing stored dates would fail if a date was changed and then changed back, which is still a change.
+- **Who sees which alerts:** everyone sees overdue tasks in projects they can see, but only people assigned to a task can dismiss its alert, as the brief says. The server checks this, not just the page.
+- **Smaller choices where the brief was open:** a task due today is not overdue until tomorrow. Weeks run Monday to Sunday. "Today" is the database server's date, in UTC.
+
+## Decision 20: Dashboard numbers worked out on every visit
+
+- **Chose:** Counting with SQL each time the dashboard opens, using one shared definition of which tasks a person can see.
+- **Rejected:** Keeping running totals in a table.
+- **Why:** At this size each count takes milliseconds, and counting fresh means the numbers can never be wrong. Running totals would have to be updated by every change, and a missed update would leave them wrong for good. The chart is plain HTML bars, so no chart library was needed.
+- **What it counts:** "Completed this week" and the chart use `completed_at`, so a task that is reopened stops counting. A task with two people assigned counts once for each in "Open tasks by person".
+

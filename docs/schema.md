@@ -8,7 +8,7 @@ Answer each of these, in your own words.
 - What did you deliberately denormalise?
 - What would break first if this had 100x the data?
 
-The full definition is in [schema.sql](../schema.sql). This file describes the tables built so far. Alerts will be added when they are built.
+The full definition is in [schema.sql](../schema.sql). This file describes every table in the app.
 
 ## Tables
 
@@ -107,6 +107,18 @@ A trigger refuses every `UPDATE`, `DELETE` and `TRUNCATE` on this table, for eve
 
 The primary key is (`task_id`, `user_id`), so nobody is assigned to the same task twice. One foreign key checks that the task is in `project_id`; the other points at `project_members`, so the database refuses to assign anyone who is not a member of the task's project. That second key has no `ON DELETE CASCADE` on purpose: removing a member is refused while they are still assigned, so the application must unassign them first, which records each unassignment in history.
 
+### alert_dismissals
+
+| Column | Type | Rules |
+|---|---|---|
+| `user_id` | integer | Who dismissed the alert |
+| `task_id` | integer | Which task |
+| `dismissed_at` | timestamptz | When |
+
+The primary key is (`user_id`, `task_id`). A dismissal only hides the alert for that person. A trigger on `tasks` deletes every dismissal of a task whenever its due date changes, so the alert comes back for everyone. Unlike `task_events`, these rows may be deleted: they are a setting, not history.
+
+Alerts themselves are not stored. An alert is any task that is not Done, has a due date before today, and has no dismissal for the viewer, worked out each time a page loads. Storing them would mean keeping them up to date as dates pass and tasks change.
+
 ## Relationships
 
 - **One-to-many:** a user owns many projects (`projects.owner_id`); a project has many tasks (`tasks.project_id`); a task has many history entries (`task_events.task_id`); a user creates many tasks and makes many history entries.
@@ -127,6 +139,7 @@ The primary key is (`task_id`, `user_id`), so nobody is assigned to the same tas
 - Only project members can be assigned to a project's tasks.
 - Status and its related columns stay consistent (see the tasks table).
 - History cannot be changed or deleted.
+- A change of due date always brings that task's alert back (trigger).
 
 If the application has a bug, the database still refuses invalid data.
 

@@ -220,7 +220,25 @@ An explanation that "live application" means a website reachable at a public lin
 - **Chrome's "Dangerous site" warning.** Brand-new sites on free hosting with a login form are sometimes flagged automatically. I checked that nothing was wrong with the site and reported the false flag to Google.
 - Claude's first instructions said to look for a "Session pooler tab"; in the current Supabase layout it is under **Connect → Direct → Connection Method**.
 
-## 12. Documentation
+## 12. Dashboard and overdue alerts
+
+### Prompt
+
+> who is nobody / no graph visible only rows / no nav bar 1 on alerts / rahul can unassign rahul from tasks and can assign as well / no place t click done
+
+> the manager can change who is on list. does that not mean that he can assign n the member cannot
+
+### What I got
+
+Step 10, which Claude built and tested with 26 checks before giving it to me. When I tested it, most of what looked wrong was the app following the rules: no bars because nothing had been completed yet, and no Done button because the task had an unfinished blocking task. Two things were improved: "Nobody" was renamed "Unassigned", and the chart bars got a grey background so the chart is visible even when empty.
+
+### What went wrong
+
+- **"Could not build url for endpoint 'home'".** I had not yet changed the three links to the old home page.
+- **My disk filled up** (0 GB free). Claude found it from the error code and checked that no project file had been damaged before I continued.
+- **Who may assign.** I thought "change who is on a project" meant assigning. It means project membership; see decisions.md, Decision 18.
+
+## 13. Documentation
 
 ### Prompt
 
