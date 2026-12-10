@@ -35,3 +35,15 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Chose:** `role text CHECK (role IN ('manager', 'member'))`.
 - **Rejected:** A separate `roles` table, or a PostgreSQL `ENUM` type.
 - **Why:** The brief only needs two fixed roles. A CHECK rejects typos just as well, is easy to read, and is easy to change later. A roles table would add a join to every permission check for no benefit at this size.
+
+## Decision 6: Building login with Flask's own session
+
+- **Chose:** Flask's signed session cookie, holding only the user's ID, plus my own small `login_required` and `manager_required` checks, and passwords hashed with Werkzeug (which comes with Flask).
+- **Rejected:** Firebase or another outside login service, the Flask-Login library, and JWT tokens.
+- **Why:** The brief only needs email and password with two roles. An outside service would add an account, keys and a second place where users live, while the users table already has to exist for project membership. Writing the checks myself keeps them short and means I can explain exactly what happens. JWTs suit separate frontends and mobile apps; this app is one site, where a cookie is simpler. The role is read from the database on every request rather than stored in the cookie, so a role change applies immediately.
+
+## Decision 7: Checking forms with an anti-forgery token
+
+- **Chose:** A random token stored in each visitor's session and added as a hidden field to every form. A post without the right token is refused.
+- **Rejected:** No protection, or adding the Flask-WTF library for it.
+- **Why:** Without it, another website could make a logged-in manager's browser submit one of our forms, for example to archive a project. The check is about 10 lines, so a library was not needed. The session cookie is also set to `SameSite=Lax` by Flask's default, which helps too, but the token does not depend on browser behaviour.

@@ -138,7 +138,35 @@ Steps to reset the password: temporarily allow logins without a password from th
 - `Restart-Service` failed because my PowerShell window was not running as administrator.
 - After I set the password, Claude checked and found that logins without a password still worked, because I had not yet switched the setting back. I switched it back, and Claude confirmed that logins without a password were refused.
 
-## 8. Documentation
+## 8. Connecting to the database and building login
+
+### Prompt
+
+> also i need to wrap it up quickly. this project so lets work faster but faster does not mean that u will start skipping things. skip nothing we will do everything as planned just in less time
+
+> [an error ending in: password authentication failed for user "postgres"]
+
+> i made the auth.py file did all the changes but its not working properly like i cant see the login page on the server
+
+> it shows a blank screen maybe coz we didnt put anyhting in these html files
+
+> what is the email n password for these
+
+> template not found error again on server
+
+### What I got
+
+Code for `db.py`, the `create-user` command, `auth.py` and three templates, with the reasons in code comments. Claude switched to larger steps, with fewer messages, as I asked.
+
+### What went wrong
+
+- **The database rejected the password.** I had left the placeholder text `YOUR_PASSWORD` in `.env`. Claude checked the line's format without displaying the password, and I put in the real one.
+- **The login page did not appear.** I had not added the `register_blueprint` line to `app.py`, and the `templates` folder did not exist yet.
+- **A blank page.** I had created the template files but left them empty.
+- **"Template not found" after logging in.** I had named a file `home.htm` instead of `home.html`. Claude found it by listing the exact file names.
+- **Forgotten test passwords.** Passwords are stored only as hashes, so they cannot be looked up; an account has to be deleted and created again. This is the intended behaviour.
+
+## 9. Documentation
 
 ### Prompt
 

@@ -17,6 +17,7 @@ Answer each of these, in your own words.
 | 10 Dec | Setup | Created the project, a Python virtual environment and a first Flask page, and made the first commit. Listed the libraries in `requirements.txt`, created a public GitHub repository and pushed to it. |
 
 | 10 Dec | Database, part 1 | Designed the users, projects and project members tables in `schema.sql` and created them in a local PostgreSQL database. I had forgotten the PostgreSQL password, so I reset it first. |
+| 10 Dec | Login (goal 1) | Connected Flask to PostgreSQL, added a terminal command to create users, then built login, logout, role checks and protection against forged forms. |
 
 *More sessions will be added as the work happens.*
 

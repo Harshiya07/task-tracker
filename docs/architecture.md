@@ -9,9 +9,30 @@ Answer each of these, in your own words, once the system has taken real shape.
 
 ## Current state (10 Dec)
 
-So far there is one Flask app with one page, which returns a line of text. It runs on my computer, inside a Python virtual environment.
+The Flask app runs on my computer, inside a Python virtual environment, and stores its data in a local PostgreSQL database. Users can log in and out, and every page knows who is logged in and their role.
+
+| File | Job |
+|---|---|
+| `app.py` | Creates the app, loads settings from `.env`, connects the other parts, and has a `create-user` terminal command |
+| `db.py` | Opens one database connection per request, saves the request's changes if it succeeded or undoes them if it failed, then closes the connection |
+| `auth.py` | Login and logout pages, loading the current user, role checks (`login_required`, `manager_required`) and the anti-forgery check on forms |
+| `templates/` | The HTML pages. `base.html` is the shared layout that the other pages extend |
+
+### One request from end to end: logging in
+
+1. The browser shows `login.html`, which includes a hidden anti-forgery token tied to the visitor's session.
+2. The user submits their email and password, which the browser posts to `/login`.
+3. Before the page code runs, `auth.py` compares the form's token with the session's. A missing or wrong token is refused with status 400.
+4. `login()` lowercases the email and looks up that user with a parameterised query (`%s`), so typed text can never change the SQL.
+5. `check_password_hash` compares the typed password with the stored hash. The real password is never stored.
+6. If it matches, the session is cleared and refilled with only the user's ID. Flask stores the session in a cookie signed with `SECRET_KEY`, so it cannot be edited without the signature failing.
+7. On every later request, `auth.py` reads that ID and loads the user, including their current role, from the database.
+8. If it does not match, the same message is shown whether the email or the password was wrong, so the page does not reveal who has an account.
+
+### Settings
 
 - **Virtual environment (`venv`):** a private copy of Python for this project, so its libraries do not clash with other projects. It is not committed; `.gitignore` excludes it.
+- **`.env`:** the database connection string and `SECRET_KEY`. It stays on my computer; `.gitignore` excludes it, so passwords never reach GitHub. The hosting service gets the same values as environment variables.
 - **`requirements.txt`:** the exact list of libraries and versions. The hosting service reads it to install the same versions, so the app behaves the same there as on my computer.
 
 ## The planned design
