@@ -81,17 +81,25 @@ Reviewer's browser  --HTTPS-->  Render (Flask app, run by gunicorn)  --SQL-->  S
 - **`.env`:** the database connection string and `SECRET_KEY`. It stays on my computer; `.gitignore` excludes it, so passwords never reach GitHub. The hosting service gets the same values as environment variables.
 - **`requirements.txt`:** the exact list of libraries and versions. The hosting service reads it to install the same versions, so the app behaves the same there as on my computer.
 
-## The planned design
+## The moving pieces, and how they talk
 
 ```
-Browser  ->  Flask app  ->  PostgreSQL
-(pages)      (rules)        (data and constraints)
+Browser  --HTTP forms-->  Flask app  --SQL (psycopg)-->  PostgreSQL
+(pages)                   (rules)                        (data and constraints)
 ```
 
-- **Browser:** shows pages and sends forms.
+- **Browser:** shows the HTML pages Flask builds, and sends ordinary forms and links. There is no JavaScript.
 - **Flask app:** checks who is asking, applies the rules, runs SQL and builds the pages. Every permission and status rule is checked here, even when the page already hides a button, because anyone can send a request without using the page.
-- **PostgreSQL:** stores the data, and uses constraints so that invalid data cannot be saved even if the app has a bug.
+- **PostgreSQL:** stores the data, and uses constraints and triggers so that invalid data cannot be saved even if the app has a bug.
 
-I plan one app and one database rather than a separate frontend and backend. Every page in the brief is a list or a form, and splitting them would mean two codebases and an API between them, for no benefit at this size.
+It is one app and one database rather than a separate frontend and backend. Every page in the brief is a list or a form, and splitting them would mean two codebases and an API between them, for no benefit at this size.
 
-*The rest of this file will be written once the app has taken shape.*
+Inside the app, each file has one job: `auth.py` decides who is asking, `projects.py` holds the shared visibility rule, `lifecycle.py` holds the status rules, `tasks.py` holds every change to a task, and the other files (`dashboard.py`, `task_list.py`) only call those. A request runs in one database transaction, which `db.py` saves only if the response succeeded.
+
+## What I decided not to build
+
+- **A separate frontend or an API.** Not needed for forms and lists (see above).
+- **An outside login service.** Flask's signed session cookie and hashed passwords cover two roles.
+- **An ORM.** I wrote SQL by hand, so every query and constraint is visible in the code and in `schema.sql`.
+- **Stored alerts or stored dashboard totals.** Both are worked out from the tasks on every visit, so they cannot drift out of date (decisions.md, Decision 9).
+- **User management pages, JavaScript and the stretch ideas.** See plan.md, "What I cut".

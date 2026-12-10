@@ -155,4 +155,13 @@ It also enforces rules that depend on the previous state or need a clear message
 
 ## What would break first at 100 times the data
 
-To be completed when the task tables exist, since they will hold most of the data. One known point already: finding all projects for one user searches `project_members` by `user_id`, but the primary key is ordered by `project_id` first, so that search cannot use it. An index on `project_members (user_id)` would fix this. (`task_assignees` already has an index on `user_id`, for the My tasks page.)
+Today there are about 70 tasks. At 100 times more (around 7,000 tasks, with history growing faster still), in the order I expect problems:
+
+1. **Text search.** `ILIKE '%word%'` cannot use an ordinary index, so every search reads every task. Fix: a trigram index (`pg_trgm`) on title and description, or PostgreSQL full-text search.
+2. **The alert badge on every page.** It counts overdue tasks for the viewer on every page load. Fix: a partial index on `tasks (due_date) WHERE status <> 'done' AND deleted_at IS NULL`, and later caching the count for a minute.
+3. **The visibility check for members.** It looks up `project_members` by `user_id`, but the primary key starts with `project_id`, so it cannot use it. Fix: an index on `project_members (user_id)`.
+4. **Late pages of the list.** `OFFSET 5000` still reads and skips 5,000 rows. Fix: keyset paging ("the next 25 after the last one shown").
+5. **The CSV export** builds the whole file in memory. Fix: stream it row by row.
+6. **`task_events`** grows with every change and is never deleted. It is only ever read for one task at a time, using the `task_events_task` index, so it stays fast; it just takes space.
+
+The dashboard counts and the sort orders use `tasks (project_id)` and scan one person's visible tasks, which stays fast well beyond this size.
